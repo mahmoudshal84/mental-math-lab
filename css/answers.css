@@ -23,7 +23,7 @@
 
 /* ---------- Student page ---------- */
 .ac-wrap { max-width: 1240px; padding-top: 22px; }
-.ac-head { text-align: center; margin-bottom: 26px; position: relative; }
+.ac-head { text-align: center; margin-bottom: 26px; position: relative; padding-top: 18px; } /* padding keeps the corner links above the title */
 .ac-back {
   position: absolute; left: 0; top: 0; color: var(--paper); text-decoration: none; font-weight: 600; font-size: 0.92rem;
   background: rgba(21, 26, 69, 0.55); padding: 6px 14px; border-radius: 999px;
@@ -115,6 +115,7 @@
   .ac-card { transition: none; }
 }
 @media (max-width: 600px) {
+  .ac-head { padding-top: 0; }
   .ac-back, .ac-other { position: static; display: inline-block; margin: 0 4px 8px; }
   .ac-title { margin-top: 18px; }
 }
