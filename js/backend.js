@@ -69,11 +69,17 @@ window.MML = window.MML || {};
     mapOnly: !!d && d.mapOnly === true,
     lockedGrades: d && Array.isArray(d.lockedGrades) ? [6, 7, 8].filter((g) => d.lockedGrades.map(Number).includes(g)) : [] });
 
-  // Answer Check: a lesson label and exactly 30 answers (text, "" = not posted yet)
+  // Answer Check: a lesson label and a fixed number of answers (text, "" = not posted yet).
+  // Two lists: Written Practice (answers/current, problems 1–30) and Practice Set (answers/practice, problems a–z).
   const ANSWER_COUNT = 30, ANSWER_MAX = 300;
-  const normAnswers = (d) => ({
+  const ANSWER_SETS = {
+    written: { doc: "current", count: 30, demoKey: "mml-demo-answers" },
+    practice: { doc: "practice", count: 26, demoKey: "mml-demo-answers-practice" },
+  };
+  const answerSet = (set) => ANSWER_SETS[set] || ANSWER_SETS.written;
+  const normAnswers = (d, set) => ({
     lesson: String((d && d.lesson) || "").slice(0, 60),
-    items: Array.from({ length: ANSWER_COUNT }, (_, k) => String((d && Array.isArray(d.items) && d.items[k]) || "").slice(0, ANSWER_MAX)),
+    items: Array.from({ length: answerSet(set).count }, (_, k) => String((d && Array.isArray(d.items) && d.items[k]) || "").slice(0, ANSWER_MAX)),
     changedAt: d ? toMs(d.changedAt) : 0,
   });
 
@@ -274,17 +280,17 @@ window.MML = window.MML || {};
     },
   };
 
-  /* ---------- Answer Check (Firestore doc answers/current) ----------
-     The answer key for answers.html. Anyone can read it, even without logging in; only the admin can change it. */
+  /* ---------- Answer Check (Firestore docs answers/current and answers/practice) ----------
+     The answer keys for answers.html. Anyone can read them, even without logging in; only the admin can change them. */
   fb.answers = {
-    watch(cb) {
+    watch(cb, set) {
       const { fsM, db } = F;
-      return fsM.onSnapshot(fsM.doc(db, "answers", "current"), (s) => cb(normAnswers(s.exists() ? s.data() : null)),
+      return fsM.onSnapshot(fsM.doc(db, "answers", answerSet(set).doc), (s) => cb(normAnswers(s.exists() ? s.data() : null, set)),
         (e) => cb(null, friendly(e)));
     },
-    async save(a) {
-      const { fsM, db } = F, d = normAnswers(a);
-      try { await fsM.setDoc(fsM.doc(db, "answers", "current"), { lesson: d.lesson, items: d.items, changedAt: fsM.serverTimestamp() }); }
+    async save(a, set) {
+      const { fsM, db } = F, d = normAnswers(a, set);
+      try { await fsM.setDoc(fsM.doc(db, "answers", answerSet(set).doc), { lesson: d.lesson, items: d.items, changedAt: fsM.serverTimestamp() }); }
       catch (e) { throw friendly(e); }
     },
   };
@@ -695,23 +701,23 @@ window.MML = window.MML || {};
   };
 
   /* Demo Answer Check: saved in this browser */
-  const AKEY = "mml-demo-answers";
   demo.answers = {
-    watch(cb) {
+    watch(cb, set) {
       let last = "";
+      const AKEY = answerSet(set).demoKey;
       const tick = () => {
         let d = null; try { d = JSON.parse(localStorage.getItem(AKEY)); } catch (e) { }
-        const s = JSON.stringify(normAnswers(d));
+        const s = JSON.stringify(normAnswers(d, set));
         if (s !== last) { last = s; cb(JSON.parse(s)); }
       };
       tick();
       const t = setInterval(tick, 500);
       return () => clearInterval(t);
     },
-    async save(a) {
+    async save(a, set) {
       await wait(150);
-      const d = normAnswers(a);
-      try { localStorage.setItem(AKEY, JSON.stringify({ lesson: d.lesson, items: d.items, changedAt: Date.now() })); } catch (e) { }
+      const d = normAnswers(a, set);
+      try { localStorage.setItem(answerSet(set).demoKey, JSON.stringify({ lesson: d.lesson, items: d.items, changedAt: Date.now() })); } catch (e) { }
     },
   };
 
@@ -915,11 +921,14 @@ window.MML = window.MML || {};
     admin: impl.admin,
     battle: impl.battle,
     settings: impl.settings,
-    // Answer Check: watch(cb) calls cb({ lesson, items, changedAt }) now and after every change; returns a stop function
+    // Answer Check: watch(cb, set) calls cb({ lesson, items, changedAt }) now and after every change; returns a stop function.
+    // set = "written" (default, 30 answers) or "practice" (Practice Set, 26 answers a–z). countOf(set) gives the number of answers.
     answers: {
       count: ANSWER_COUNT, max: ANSWER_MAX,
-      async watch(cb) { await MML.backend.init(); return impl.answers.watch(cb); },
-      save: (a) => impl.answers.save(a),
+      sets: Object.keys(ANSWER_SETS),
+      countOf: (set) => answerSet(set).count,
+      async watch(cb, set) { await MML.backend.init(); return impl.answers.watch(cb, set); },
+      save: (a, set) => impl.answers.save(a, set),
     },
     bosses: impl.bosses,
     friends: impl.friends,
