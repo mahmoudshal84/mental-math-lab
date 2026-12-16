@@ -167,7 +167,9 @@
   }
 
   function newRun() {
-    const plan = MQ.plan().map(([t, s]) => `${t}:${s}`); // strings, because Firestore can't store arrays inside arrays
+    // Strings like "geometry:3:1" (topic, stage, kind of question), because Firestore can't store arrays inside arrays.
+    // Runs saved before Dec 2026 have "topic:stage" only; those get a random kind.
+    const plan = MQ.plan().map(([t, s, v]) => (v == null ? `${t}:${s}` : `${t}:${s}:${v}`));
     M.run = { id: Date.now(), plan, i: 0, wrong: 0, first: 0, coins: 0, tries: 0, phase: "ask", marks: [], topics: {}, cur: null,
       fast: 0, fastRow: 0, fastQs: [] };
     M.run.cur = makeQuestion(0);
@@ -175,8 +177,8 @@
     showQuestion();
   }
   function makeQuestion(i) {
-    const [t, s] = M.run.plan[i].split(":");
-    return MQ.generate(t, +s);
+    const [t, s, v] = M.run.plan[i].split(":");
+    return MQ.generate(t, +s, v == null ? null : +v);
   }
 
   /* ---------- The question screen ---------- */
