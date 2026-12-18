@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stranded · Mental Math Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261218">
+  <link rel="stylesheet" href="css/stranded.css?v=20261218">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌼</text></svg>">
+</head>
+<!-- Stranded (Phase 1 prototype). Hidden page: not linked from the home page yet. -->
+<body class="game stranded-page">
+  <canvas id="world" aria-label="Stranded game view"></canvas>
+
+  <!-- Title screen -->
+  <section id="title" class="st-screen st-title" hidden>
+    <img class="st-art" src="img/stranded/title.webp" alt="">
+    <div class="st-title-card">
+      <h1 class="st-logo">Stranded</h1>
+      <p class="st-tag">Your ship bumped down on a sunny alien meadow. Explore, team up later, and fix your ship to get home.</p>
+      <div class="st-menu" id="mainMenu">
+        <button type="button" class="st-btn st-primary" id="continueBtn" hidden>Continue from your checkpoint</button>
+        <button type="button" class="st-btn st-primary" id="startBtn">Start: Landing Meadow</button>
+        <button type="button" class="st-btn" id="gearBtn">Gear</button>
+        <div class="st-row">
+          <span class="st-label">Explorer</span>
+          <div class="st-seg" role="radiogroup" aria-label="Explorer look">
+            <button type="button" role="radio" data-look="girl">Girl</button><button type="button" role="radio" data-look="boy">Boy</button>
+          </div>
+          <canvas id="lookPreview" width="96" height="120" aria-hidden="true"></canvas>
+        </div>
+        <div class="st-row">
+          <span class="st-label">Difficulty</span>
+          <div class="st-seg" role="radiogroup" aria-label="Difficulty">
+            <button type="button" role="radio" data-diff="explorer">Explorer</button><button type="button" role="radio" data-diff="adventurer">Adventurer</button>
+          </div>
+        </div>
+        <p class="st-note" id="diffNote"></p>
+        <div class="st-row st-small">
+          <button type="button" class="st-link" id="soundBtn"></button>
+          <button type="button" class="st-link" id="controlsBtn">Controls</button>
+          <a class="st-link" href="index.html">Back to Mental Math Lab</a>
+        </div>
+        <p class="st-progress" id="progressLine"></p>
+        <p class="st-save" id="saveLine" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause menu -->
+  <section id="pause" class="st-screen st-dim" hidden>
+    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <h2 id="pauseTitle">Paused</h2>
+      <div class="st-menu">
+        <button type="button" class="st-btn st-primary" id="resumeBtn">Keep exploring</button>
+        <button type="button" class="st-btn" id="pauseGearBtn">Gear (I)</button>
+        <button type="button" class="st-btn" id="pauseControlsBtn">Controls</button>
+        <button type="button" class="st-btn" id="pauseSoundBtn"></button>
+        <button type="button" class="st-btn" id="quitBtn">Save and quit</button>
+      </div>
+      <p class="st-note" id="pauseNote"></p>
+    </div>
+  </section>
+
+  <!-- Gear screen -->
+  <section id="gear" class="st-screen st-dim" hidden>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-labelledby="gearTitle">
+      <h2 id="gearTitle">Gear</h2>
+      <p class="st-note">Arrow keys pick · Enter equips · Esc goes back. Gear changes your power; your look stays the same.</p>
+      <div class="st-equipped" id="equipped"></div>
+      <h3>Your bag <span id="bagCount"></span></h3>
+      <div class="st-bag" id="bag" role="listbox" aria-label="Gear in your bag"></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="gearBack">Back (Esc)</button></div>
+    </div>
+  </section>
+
+  <!-- Controls -->
+  <section id="controls" class="st-screen st-dim" hidden>
+    <div class="st-card st-controls" role="dialog" aria-modal="true" aria-labelledby="ctlTitle">
+      <h2 id="ctlTitle">Controls</h2>
+      <p class="st-note">Stranded is played with the keyboard only.</p>
+      <dl class="st-keys">
+        <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Move</dd>
+        <dt><kbd>J</kbd></dt><dd>Sword (hold for a 3-hit combo)</dd>
+        <dt><kbd>K</kbd></dt><dd>Blaster (6 shots that recharge)</dd>
+        <dt><kbd>Space</kbd></dt><dd>Dodge roll (you can't be hit while rolling)</dd>
+        <dt><kbd>1</kbd></dt><dd>Gravity Well: pulls enemies together</dd>
+        <dt><kbd>E</kbd></dt><dd>Open crates, light beacons, use locks</dd>
+        <dt><kbd>G</kbd></dt><dd>Equip the loot you just picked up</dd>
+        <dt><kbd>I</kbd></dt><dd>Gear</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Menu (and Save and quit)</dd>
+        <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
+      </dl>
+      <div class="st-actions"><button type="button" class="st-btn st-primary" id="ctlBack">Got it</button></div>
+    </div>
+  </section>
+
+  <!-- "Start over?" check -->
+  <section id="confirm" class="st-screen st-dim" hidden>
+    <div class="st-card st-pause" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">Start over?</h2>
+      <p class="st-note">Your checkpoint in Landing Meadow will be replaced. Your gear and loot stay.</p>
+      <div class="st-actions"><button type="button" class="st-btn" id="confirmNo">No, keep it</button><button type="button" class="st-btn st-primary" id="confirmYes">Yes, start over</button></div>
+    </div>
+  </section>
+
+  <!-- Mission complete -->
+  <section id="results" class="st-screen st-dim" hidden>
+    <div class="st-card st-results" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+      <h2 id="resTitle">Mission complete!</h2>
+      <div class="st-part"><span class="st-part-star" aria-hidden="true">★</span><div><strong>Star Core recovered</strong><p id="partLine"></p></div></div>
+      <dl class="st-stats" id="resStats"></dl>
+      <h3>Loot found</h3>
+      <div class="st-loot-list" id="resLoot"></div>
+      <div class="st-actions">
+        <button type="button" class="st-btn st-primary" id="againBtn">Play again</button>
+        <button type="button" class="st-btn" id="campBtn">Back to the title</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="st-loot-cards" id="lootCards" aria-live="polite"></div>
+  <div class="st-math" id="mathPanel" hidden></div>
+  <div class="st-toast" id="toast" role="status" hidden></div>
+  <p class="st-loading" id="loading">Loading…</p>
+
+  <script src="js/config.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/problems.js"></script>
+  <script src="js/avatar.js?v=20261218"></script>
+  <script src="js/progress.js?v=20261218"></script>
+  <script src="js/backend.js?v=20261218d"></script>
+  <script src="js/lock.js?v=20261218c"></script>
+  <script src="js/map-questions.js?v=20261218"></script>
+  <script src="js/map-tier1.js?v=20261218"></script>
+  <script src="js/map-tier2.js?v=20261218"></script>
+  <script src="js/stranded-audio.js?v=20261218"></script>
+  <script src="js/stranded-art.js?v=20261218"></script>
+  <script src="js/stranded-loot.js?v=20261218"></script>
+  <script src="js/stranded-world.js?v=20261218"></script>
+  <script src="js/stranded-math.js?v=20261218"></script>
+  <script src="js/stranded-game.js?v=20261218"></script>
+  <script src="js/stranded.js?v=20261218"></script>
+</body>
+</html>
