@@ -63,8 +63,6 @@
     try {
       students = await B.admin.listStudents();
       studentsLoaded = true; syncLock();
-      const dl = $("dArtists"); dl.innerHTML = "";
-      for (const s of students) dl.appendChild(new Option(s.displayName));
     }
     catch (e) { $("rows").innerHTML = ""; const tr = document.createElement("tr"); tr.innerHTML = "<td colspan='9'></td>"; tr.firstChild.textContent = e.message; $("rows").appendChild(tr); return; }
     renderRows();
