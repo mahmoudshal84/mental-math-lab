@@ -106,12 +106,19 @@ window.MML = window.MML || {};
   }
   const gates = [gateAt("z1", "z2", 0.33, "g1"), gateAt("z2", "cp", 0.6, "g2"), gateAt("z3", "z4", 0.53, "g3"), gateAt("z4", "boss", 0.41, "g4")];
 
-  // Fights: entering the zone starts its waves; clearing them opens the gate
+  // Fights: entering the zone starts its waves; clearing them opens the gate.
+  // Dec 2026 (teacher: "faster to the boss"): fewer plain waves; each fight brings in something new.
+  // A wave can show its own hint (waveHints) the first time it starts.
   const zones = [
-    { id: "z1", n: N.z1, gate: "g1", hint: "Meadow critters! Press J to swing your sword.", waves: [[["bloblet", 3]], [["bloblet", 3]]] },
-    { id: "z2", n: N.z2, gate: "g2", hint: "Buzzbots shoot from far away. Press K to shoot back.", waves: [[["bloblet", 3], ["buzzbot", 1]], [["buzzbot", 2], ["bloblet", 2]], [["bloblet", 4], ["buzzbot", 1]]] },
-    { id: "z3", n: N.z3, gate: "g3", hint: "Rollbots shake before they charge. Press Space to roll out of the way!", waves: [[["rollbot", 2], ["bloblet", 2]], [["puffcap", 2], ["bloblet", 2]], [["rollbot", 1], ["puffcap", 1], ["buzzbot", 1]]] },
-    { id: "z4", n: N.z4, gate: "g4", hint: "Try your Gravity Well (press 1) on a crowd.", waves: [[["bloblet", 5], ["buzzbot", 1]], [["rollbot", 2], ["puffcap", 1], ["buzzbot", 1]], [["puffcap", 2], ["bloblet", 3], ["buzzbot", 2]]] },
+    { id: "z1", n: N.z1, gate: "g1", hint: "Meadow critters! Press J to swing your sword.",
+      waves: [[["bloblet", 3]]] },
+    { id: "z2", n: N.z2, gate: "g2", hint: "Buzzbots shoot from far away. Press K: your blaster aims for you.",
+      waves: [[["buzzbot", 2], ["bloblet", 2]], [["rollbot", 1], ["buzzbot", 1], ["bloblet", 2]]],
+      waveHints: [null, "A Rollbot! It shakes before it charges. Press Space to roll out of the way."] },
+    { id: "z3", n: N.z3, gate: "g3", hint: "Puffcaps puff pollen when you get close. Back away or roll!",
+      waves: [[["puffcap", 2], ["rollbot", 1], ["bloblet", 2]]] },
+    { id: "z4", n: N.z4, gate: "g4", hint: "A big crowd! Press 1 for your Gravity Well, then swing.",
+      waves: [[["bloblet", 4], ["puffcap", 1], ["buzzbot", 1], ["rollbot", 1]]] },
   ];
 
   /* ---------- Walking and bumping into things ---------- */

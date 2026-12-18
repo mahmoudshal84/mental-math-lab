@@ -13,14 +13,14 @@ window.MML = window.MML || {};
   const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const DIFF = {
-    explorer: { dmg: 0.5, hp: 0.8, tele: 1.35, boss: 0.7, assist: 0.62, berry: 35, name: "Explorer" },
-    adventurer: { dmg: 1, hp: 1, tele: 1, boss: 1, assist: 0.38, berry: 25, name: "Adventurer" },
+    explorer: { dmg: 0.5, hp: 0.8, tele: 1.35, boss: 0.7, homing: 6, berry: 35, name: "Explorer" },
+    adventurer: { dmg: 1, hp: 1, tele: 1, boss: 1, homing: 3.5, berry: 25, name: "Adventurer" },
   };
   const ENEMY = {
-    bloblet: { hp: 22, r: 15, speed: 75, contact: 8, loot: 0.1, berry: 0.12, mass: 1 },
-    buzzbot: { hp: 26, r: 14, speed: 110, contact: 6, loot: 0.18, berry: 0.1, fly: true, mass: 0.8 },
-    rollbot: { hp: 42, r: 17, speed: 60, contact: 10, loot: 0.24, berry: 0.12, mass: 1.6 },
-    puffcap: { hp: 34, r: 16, speed: 48, contact: 6, loot: 0.2, berry: 0.15, mass: 1.3 },
+    bloblet: { hp: 22, r: 15, speed: 75, contact: 8, loot: 0.16, berry: 0.14, mass: 1 },
+    buzzbot: { hp: 26, r: 14, speed: 110, contact: 6, loot: 0.26, berry: 0.12, fly: true, mass: 0.8 },
+    rollbot: { hp: 42, r: 17, speed: 60, contact: 10, loot: 0.34, berry: 0.14, mass: 1.6 },
+    puffcap: { hp: 34, r: 16, speed: 48, contact: 6, loot: 0.3, berry: 0.17, mass: 1.3 },
   };
   const BOSS_HP = 900;
 
@@ -119,6 +119,25 @@ window.MML = window.MML || {};
         if (d > bd) continue;
         if (cone != null && d > 1) { const dot = (dx * fx + dy * fy) / d; if (dot < Math.cos(cone)) continue; }
         best = e; bd = d;
+      }
+      return best;
+    }
+
+    // The blaster's target: the closest enemy in range, preferring ones in front of you.
+    // While Tinkerbolt is shielded, its helpers come first (shots bounce off the shield).
+    const AIM_RANGE = 560;
+    const aimY = (e) => (e.boss ? e.y - 55 : e.fly ? e.y - 24 : e.y - 16);
+    function aimTarget() {
+      let best = null, bs = 1e9;
+      const list = boss && boss.alive ? enemies.concat([boss]) : enemies;
+      for (const e of list) {
+        if (!e.alive || e.spawnT > 0) continue;
+        const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
+        if (d > AIM_RANGE + (e.boss ? 60 : 0)) continue;
+        const dot = d > 1 ? (dx * P.fx + dy * P.fy) / d : 1;
+        let sc = d * (1.5 - 0.5 * dot);            // in front counts as closer
+        if (e.boss && boss.shield) sc += 2000;
+        if (sc < bs) { bs = sc; best = e; }
       }
       return best;
     }
@@ -338,7 +357,7 @@ window.MML = window.MML || {};
     }
     function breakShield() {
       const b = boss;
-      b.shield = false; b.shieldDone = true; b.phase = 2; b.stunT = 5; b.state = "walk"; pedestal = null;
+      b.shield = false; b.shieldDone = true; b.phase = 2; b.stunT = 5; b.state = "walk"; pedestal = null; prompt = null;
       S.sfx("shieldBreak"); shake(8);
       burst(b.x, b.y - 60, 40, ["#bff7f0", "#ffffff", "#5ff0e0", "#ffe08a"], 320, 0.9, 5);
       say("The shield broke! Tinkerbolt is dizzy: hit it now!", 3.5, "good");
@@ -362,6 +381,13 @@ window.MML = window.MML || {};
     function fireOrb(x, y, ux, uy, speed, dmg) { if (orbs.length < 80) orbs.push({ x, y, vx: ux * speed, vy: uy * speed, r: 9, dmg, t: 0, life: 4 }); }
     function updateShots(dt) {
       for (const b of bolts) {
+        // shots curve gently toward their target, so moving targets still get hit
+        if (b.tgt && b.tgt.alive) {
+          const want = Math.atan2(aimY(b.tgt) - b.y, b.tgt.x - b.x), cur = Math.atan2(b.vy, b.vx);
+          let da = Math.atan2(Math.sin(want - cur), Math.cos(want - cur));
+          const turn = D.homing * dt; da = Math.max(-turn, Math.min(turn, da));
+          b.vx = Math.cos(cur + da) * 640; b.vy = Math.sin(cur + da) * 640;
+        }
         b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.t > b.life || Wd.hitsSolid(b.x, b.y + 24, 2)) { b.dead = true; burst(b.x, b.y, 4, ["#bff7f0", "#ffffff"], 80, 0.3, 2); continue; }
         const list = boss && boss.alive ? enemies.concat([boss]) : enemies;
@@ -445,10 +471,15 @@ window.MML = window.MML || {};
     function shoot() {
       if (P.charges <= 0 || P.dodgeT > 0 || P.shotT > 0) return;
       P.charges--; P.regenT = 0.45; P.shotT = 0.16;
+      // Smart auto-aim (teacher's choice, Dec 2026): the blaster shoots the target shown by the ring,
+      // whichever way you're walking. With no enemy in range it fires straight ahead.
       let ux = P.fx, uy = P.fy;
-      const tgt = nearestEnemy(560, D.assist);
-      if (tgt) { const tx = tgt.x - P.x, ty = (tgt.boss ? tgt.y - 55 : tgt.y - 16) - (P.y - 26), l = Math.hypot(tx, ty) || 1; ux = tx / l; uy = ty / l; }
-      const mk = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); const vx = ux * c - uy * s, vy = ux * s + uy * c; bolts.push({ x: P.x + vx * 20, y: P.y - 26 + vy * 20, vx: vx * 640, vy: vy * 640, r: 6, t: 0, life: 0.85, hit: [] }); };
+      const tgt = aimTarget();
+      if (tgt) {
+        const tx = tgt.x - P.x, ty = aimY(tgt) - (P.y - 26), l = Math.hypot(tx, ty) || 1; ux = tx / l; uy = ty / l;
+        if (!P.moving) faceToward(tx, ty);
+      }
+      const mk = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); const vx = ux * c - uy * s, vy = ux * s + uy * c; bolts.push({ x: P.x + vx * 20, y: P.y - 26 + vy * 20, vx: vx * 640, vy: vy * 640, r: 6, t: 0, life: 0.95, hit: [], tgt }); };
       if (st.twin) { mk(-0.08); mk(0.08); } else mk(0);
       S.sfx("shoot");
     }
@@ -580,7 +611,7 @@ window.MML = window.MML || {};
     const TUTORIAL = [
       "Your ship bumped down on a sunny floating meadow. The Star Core rolled away!",
       "Move with WASD or the arrow keys.",
-      "J swings your sword. K shoots your blaster. Space rolls out of danger.",
+      "J swings your sword. K shoots: the blaster aims at the enemy with the ring. Space rolls out of danger.",
     ];
     function updateZones(dt) {
       if (tutorial < TUTORIAL.length) {
@@ -599,7 +630,7 @@ window.MML = window.MML || {};
         if (alive) continue;
         s.waitT -= dt;
         if (s.waitT > 0) continue;
-        if (s.wave + 1 < z.waves.length) { s.wave++; spawnWave(z, s.wave); s.waitT = 1.2; }
+        if (s.wave + 1 < z.waves.length) { s.wave++; spawnWave(z, s.wave); s.waitT = 1.2; if (z.waveHints && z.waveHints[s.wave]) say(z.waveHints[s.wave], 4.2); }
         else {
           s.status = "cleared";
           const g = Wd.gates.find((gg) => gg.id === z.gate);
@@ -867,6 +898,19 @@ window.MML = window.MML || {};
         const g = 0.5 + Math.sin(pedestal.t * 4) * 0.3;
         ctx.fillStyle = `rgba(95,240,224,${g * 0.35})`; A.ell(ctx, pedestal.x, pedestal.y, 52, 20); ctx.fill();
       }
+      // the blaster's target ring (shows who K will hit)
+      if (!mathOpen && P.downT <= 0) {
+        const tg = aimTarget();
+        if (tg) {
+          const rx = tg.boss ? 66 : tg.r + 12, ry = rx * 0.42, pulse = 1 + Math.sin(time * 6) * 0.06;
+          ctx.save(); ctx.translate(tg.x, tg.y); ctx.scale(pulse, pulse);
+          ctx.strokeStyle = P.charges > 0 ? "rgba(47,196,180,0.9)" : "rgba(140,150,150,0.6)"; ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]); ctx.lineDashOffset = -time * 20; A.ell(ctx, 0, 0, rx, ry); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = ctx.strokeStyle;
+          for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + time * 1.5; ctx.save(); ctx.translate(Math.cos(a) * (rx + 6), Math.sin(a) * (ry + 3)); ctx.rotate(a + Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-4, -3); ctx.lineTo(4, -3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+          ctx.restore();
+        }
+      }
       // standing things, sorted by how far down the screen they are
       const list = [];
       for (const o of Wd.decor) if (inView(o.x, o.y)) list.push({ y: o.y, o, k: "decor" });
@@ -931,8 +975,8 @@ window.MML = window.MML || {};
       ctx.globalAlpha = 1;
       // "E" prompt over the thing you can use
       if (prompt) {
-        const tgt = prompt.kind === "crate" ? prompt.c : prompt.kind === "beacon" ? Wd.beacon : prompt.kind === "lock" ? pedestal : { x: shipLand.x, y: shipLand.y - 80 };
-        pill(tgt.x, tgt.y - (prompt.kind === "beacon" ? 130 : prompt.kind === "ship" ? 140 : 82), prompt.label);
+        const tgt = prompt.kind === "crate" ? prompt.c : prompt.kind === "beacon" ? Wd.beacon : prompt.kind === "lock" ? pedestal : shipLand ? { x: shipLand.x, y: shipLand.y - 80 } : null;
+        if (tgt) pill(tgt.x, tgt.y - (prompt.kind === "beacon" ? 130 : prompt.kind === "ship" ? 140 : 82), prompt.label); // the thing can vanish between steps
       }
       drawHud();
     }
@@ -1041,7 +1085,10 @@ window.MML = window.MML || {};
       if (GAME_KEYS.has(k)) e.preventDefault();
       if (e.repeat) { if (["j", "k"].includes(k)) return; }
       keys.add(k);
-      if (k === " ") dodge();
+      // a quick tap counts right away (holding keeps attacking in update)
+      if (k === "j" && P.downT <= 0 && !missionDone) swing();
+      else if (k === "k" && P.downT <= 0 && !missionDone) shoot();
+      else if (k === " ") dodge();
       else if (k === "1") gadget();
       else if (k === "e") interact();
     }
