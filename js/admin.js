@@ -434,6 +434,12 @@
       $("mapBtn").textContent = s.mapOnly ? "Turn off MAP only" : "Lock all but MAP Practice";
       $("mapBtn").className = "btn " + (s.mapOnly ? "btn-primary" : "btn-danger");
       $("mapBtn").disabled = false;
+      if ($("mapLockBtn")) {
+        $("mapLockState").innerHTML = s.mapOpen !== false ? "MAP Practice: <b class='open'>Open</b>" : "MAP Practice: <b class='shut'>🔒 Locked</b>";
+        $("mapLockBtn").textContent = s.mapOpen !== false ? "Lock MAP Practice" : "Open MAP Practice";
+        $("mapLockBtn").className = "btn " + (s.mapOpen !== false ? "btn-danger" : "btn-primary");
+        $("mapLockBtn").disabled = false;
+      }
       $("siteBtn").textContent = s.open ? "Lock the whole site" : "Open the site";
       $("arcBtn").textContent = s.arcadeOpen ? "Lock Arcade" : "Open Arcade";
       $("siteBtn").className = "btn " + (s.open ? "btn-danger" : "btn-primary");
@@ -466,7 +472,9 @@
     }));
     $("arcBtn").onclick = (e) => s && set({ arcadeOpen: !s.arcadeOpen }, e.currentTarget);
     $("vsBtn").onclick = (e) => s && set({ versusOpen: !s.versusOpen }, e.currentTarget);
-    $("mapBtn").onclick = (e) => s && set({ mapOnly: !s.mapOnly }, e.currentTarget);
+    // "MAP only" and "Lock MAP Practice" can't both be on (students would have nowhere to go), so each turns the other off
+    $("mapBtn").onclick = (e) => s && set(s.mapOnly ? { mapOnly: false } : { mapOnly: true, mapOpen: true }, e.currentTarget);
+    if ($("mapLockBtn")) $("mapLockBtn").onclick = (e) => s && set(s.mapOpen !== false ? { mapOpen: false, mapOnly: false } : { mapOpen: true }, e.currentTarget);
     $("lockMsgSave").onclick = async (e) => {
       await set({ message: $("lockMsgIn").value.trim().slice(0, 200) }, e.currentTarget);
       $("lockMsgNote").textContent = " Saved.";

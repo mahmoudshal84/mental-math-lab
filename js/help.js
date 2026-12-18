@@ -98,7 +98,8 @@ MML.help = (function () {
       ["🔒", "When the site is closed", `
         <p>Your teacher decides when Mental Math Lab is open. If you see a lock screen, check back during class.
         Your teacher can also close just the Arcade, and you can still play levels.
-        Sometimes your teacher opens only <b>MAP Practice</b>. Then the lock screen has a button that takes you straight there.</p>`],
+        Sometimes your teacher opens only <b>MAP Practice</b>. Then the lock screen has a button that takes you straight there.
+        Your teacher can also close just MAP Practice. Your place in a run is saved, so you can pick up where you left off when it opens again.</p>`],
     ];
   }
 

@@ -69,6 +69,10 @@
       onSettings(s) {
         $("arcClosed").hidden = s.arcadeOpen; $("arcActions").hidden = !s.arcadeOpen;
         $("vsClosed").hidden = s.versusOpen; $("vsBtn").hidden = !s.versusOpen;
+        // MAP Practice locked by the teacher (Dec 2026). An old cached index.html has no #mapClosed, so make it.
+        let mc = $("mapClosed");
+        if (!mc && $("mapBtn")) { mc = document.createElement("p"); mc.id = "mapClosed"; mc.className = "arc-closed"; mc.textContent = "🔒 MAP Practice is closed right now. Your teacher will open it."; $("mapBtn").before(mc); }
+        if (mc) { mc.hidden = s.mapOpen !== false; $("mapBtn").hidden = s.mapOpen === false; }
       },
     });
     renderTrophies();
