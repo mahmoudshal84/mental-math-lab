@@ -31,7 +31,16 @@
     clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 2500);
   }
 
-  let students = [];
+  let students = [], studentsLoaded = false, lockSettings = null, lockChain = Promise.resolve();
+  /* Keep the Realtime Database's copy of the locks up to date (boss battles and Versus check it).
+     Runs when the settings change and whenever the student list loads. */
+  function syncLock() {
+    if (!lockSettings || !studentsLoaded || !B.admin.syncLock) return;
+    const lg = lockSettings.lockedGrades || [], out = {};
+    for (const st of students) if (lg.includes(+st.grade)) out[st.uid] = true;
+    const want = { open: !!lockSettings.open, mapOnly: !!lockSettings.mapOnly, versusOpen: lockSettings.versusOpen !== false, out };
+    lockChain = lockChain.then(() => B.admin.syncLock(want)).catch((e) => console.warn("Lock copy for battles/Versus failed:", e));
+  }
   function start() {
     show("adminView");
     $("logout").onclick = async () => { await B.logout(); location.href = "admin.html"; };
@@ -53,6 +62,7 @@
   async function load() {
     try {
       students = await B.admin.listStudents();
+      studentsLoaded = true; syncLock();
       const dl = $("dArtists"); dl.innerHTML = "";
       for (const s of students) dl.appendChild(new Option(s.displayName));
     }
@@ -454,7 +464,7 @@
         warn.hidden = !warn.textContent;
       }
     };
-    B.settings.watch((v, err) => { s = v; $("accessErr").textContent = err ? err.message : ""; draw(); })
+    B.settings.watch((v, err) => { s = v; $("accessErr").textContent = err ? err.message : ""; draw(); if (!err) { lockSettings = v; syncLock(); } })
       .catch((e) => ($("accessErr").textContent = e.message));
     const set = async (patch, btn) => {
       btn.disabled = true; $("accessErr").textContent = "";

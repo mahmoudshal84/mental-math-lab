@@ -132,6 +132,7 @@
       : "Your record: no matches yet. Wins and losses show up here.";
   }
   $("createBtn").onclick = async () => {
+    if (MML.siteLock.blocked && MML.siteLock.blocked()) return;
     const btn = $("createBtn"); btn.disabled = true; $("createErr").textContent = "";
     const gameMode = document.querySelector("input[name=mode]:checked").value === "blast" ? "blast" : "race";
     try { localStorage.setItem("mml-vs-mode", gameMode); } catch (e) { }
@@ -151,6 +152,7 @@
   $("joinForm").onsubmit = (e) => { e.preventDefault(); join($("joinCode").value); };
 
   async function join(raw) {
+    if (MML.siteLock.blocked && MML.siteLock.blocked()) return;
     const c = String(raw || "").toUpperCase().replace(/[^A-Z]/g, "");
     const err = (m) => { showMenu(m); $("joinCode").value = c; };
     if (c.length !== 4) return err("Room codes have 4 letters.");

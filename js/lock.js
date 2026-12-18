@@ -4,10 +4,15 @@
    When the teacher turns on "MAP Practice only", every page except MAP Practice (map: true) is covered.
    When the teacher locks just MAP Practice (mapOpen: false, Dec 2026), only the MAP Practice page is covered.
    The teacher is never locked out.
-   Use: MML.siteLock.start(user, { arcade: true/false, versus: true/false, map: true/false, onLock(kind), onSettings(s) }) */
+   Use: MML.siteLock.start(user, { arcade: true/false, versus: true/false, map: true/false, onLock(kind), onSettings(s) })
+   MML.siteLock.blocked() returns the kind of lock covering this page (or null), so pages can refuse to start things.
+   Dec 2026: the lock screen defends itself. While it's up, the rest of the page can't be clicked (inert), and if
+   someone deletes or hides it with browser tools it comes right back; if that keeps failing, the page reloads.
+   The database rules are what really stop locked-out work from counting (firestore.rules, database.rules.json). */
 window.MML = window.MML || {};
 MML.siteLock = {
   current: { open: true, arcadeOpen: true, mapOnly: false, mapOpen: true, message: "" },
+  blocked: () => null,
   start(user, hooks = {}) {
     if (!user || user.isAdmin) return;
     const B = MML.backend;
@@ -18,7 +23,38 @@ MML.siteLock = {
       mapClosed: "Your teacher has closed MAP Practice for now. You can still play the games." };
     const titles = { site: "Mental Math Lab is closed right now", arcade: "Arcade is closed right now", versus: "Versus is closed right now", map: "Only MAP Practice is open right now",
       mapClosed: "MAP Practice is closed right now" };
-    let box = null, shownKind = null;
+    let box = null, shownKind = null, watcher = null, timer = null, tries = 0;
+    MML.siteLock.blocked = () => shownKind;
+    // Keep the lock screen up while the page is locked
+    function guard() {
+      if (!shownKind || !box) return;
+      if (!box.isConnected) document.body.appendChild(box);
+      if (box.hidden) box.hidden = false;
+      if (box.className !== "overlay lock-screen") box.className = "overlay lock-screen";
+      for (const el of document.body.children) if (el !== box && !el.inert) { el.inert = true; el.dataset.lockInert = "1"; }
+      const card = box.querySelector(".card"), title = box.querySelector("#lockTitle");
+      if (!card || !title || !title.textContent) { location.reload(); return; } // the message was emptied out
+      const cs = getComputedStyle(box), cc = getComputedStyle(card);
+      if (cs.display === "none" || cs.visibility !== "visible" || +cs.opacity < 0.9 || cs.position !== "fixed" || box.getBoundingClientRect().width < innerWidth * 0.9
+        || cc.display === "none" || cc.visibility !== "visible" || +cc.opacity < 0.9) {
+        for (const [k, v] of [["display", "flex"], ["visibility", "visible"], ["opacity", "1"], ["position", "fixed"], ["inset", "0"], ["z-index", "2147483647"], ["width", "auto"], ["height", "auto"], ["transform", "none"]]) box.style.setProperty(k, v, "important");
+        for (const [k, v] of [["display", "block"], ["visibility", "visible"], ["opacity", "1"]]) card.style.setProperty(k, v, "important");
+        if (++tries > 3) location.reload();
+      }
+    }
+    function watchOn() {
+      if (watcher) return;
+      watcher = new MutationObserver(guard);
+      watcher.observe(document.body, { childList: true });
+      watcher.observe(document.head, { childList: true, subtree: true, characterData: true });
+      watcher.observe(box, { attributes: true, childList: true, subtree: true });
+      timer = setInterval(guard, 1000);
+    }
+    function watchOff() {
+      if (watcher) { watcher.disconnect(); watcher = null; }
+      clearInterval(timer); timer = null; tries = 0;
+      for (const el of document.querySelectorAll("[data-lock-inert]")) { el.inert = false; delete el.dataset.lockInert; }
+    }
 
     function show(kind, s) {
       const note = hooks.onLock ? hooks.onLock(kind) : "";
@@ -58,8 +94,9 @@ MML.siteLock = {
       }
       box.hidden = false;
       shownKind = kind;
+      watchOn(); guard();
     }
-    function hide() { if (box) box.hidden = true; shownKind = null; }
+    function hide() { shownKind = null; watchOff(); if (box) { box.hidden = true; box.removeAttribute("style"); } }
 
     B.settings.watch((s) => {
       MML.siteLock.current = s;

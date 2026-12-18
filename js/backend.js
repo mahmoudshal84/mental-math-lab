@@ -134,7 +134,11 @@ window.MML = window.MML || {};
       const b = fsM.writeBatch(db);
       b.set(fsM.doc(db, "progress", user.uid), clone(p));
       if (opts.boards) for (const e of PR.boardEntries(p, user.profile)) b.set(fsM.doc(db, ...e.path, user.uid), clone(e.data));
-      try { await b.commit(); } catch (e) { throw friendly(e); }
+      try { await b.commit(); } catch (e) {
+        // If a leaderboard post was refused (say, an Arcade score while Arcade is locked), still save the progress itself
+        if (!opts.boards || e.code !== "permission-denied") throw friendly(e);
+        try { await fsM.setDoc(fsM.doc(db, "progress", user.uid), clone(p)); } catch (e2) { throw friendly(e2); }
+      }
     },
     async getBoard({ period, scope, field }) {
       const { fsM, db } = F;
@@ -166,6 +170,17 @@ window.MML = window.MML || {};
       return F.sec;
     },
     admin: {
+      /* Copies the lock settings into the Realtime Database (lock/...), so its rules can keep locked-out
+         students out of boss battles and Versus matches. out = { uid: true } for students whose grade is locked.
+         Only writes when something changed, so the 3 minute grace period starts when the teacher locks. */
+      async syncLock(want) {
+        const { dbm, rt: db } = await rt();
+        const ref = dbm.ref(db, "lock"), cur = (await dbm.get(ref)).val();
+        const keys = (o) => Object.keys(o || {}).sort().join(",");
+        if (cur && cur.open === want.open && cur.mapOnly === want.mapOnly && cur.versusOpen === want.versusOpen && keys(cur.out) === keys(want.out)) return false;
+        await dbm.set(ref, Object.assign({}, want, { changedAt: dbm.serverTimestamp() }));
+        return true;
+      },
       async listStudents() {
         const { fsM, db } = F;
         try {
@@ -624,6 +639,7 @@ window.MML = window.MML || {};
       return { top, me };
     },
     admin: {
+      async syncLock(want) { localStorage.setItem("mml-demo-lock", JSON.stringify(want)); return true; },
       async listStudents() {
         await wait();
         const d = dload();

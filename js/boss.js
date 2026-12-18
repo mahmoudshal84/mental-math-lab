@@ -122,7 +122,7 @@
     });
   }
   function answer(i) {
-    if (locked || !q || statusOf(battle) !== "live") return;
+    if (locked || !q || statusOf(battle) !== "live" || (MML.siteLock.blocked && MML.siteLock.blocked())) return;
     locked = true;
     const ok = q.choices[i] === q.answer, btns = $("qChoices").children;
     btns[q.choices.indexOf(q.answer)].classList.add("right");

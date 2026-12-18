@@ -1,15 +1,19 @@
 {
   "rules": {
+    "lock": {
+      ".read": "auth != null && auth.uid === 'PASTE_YOUR_ADMIN_UID_HERE'",
+      ".write": "auth != null && auth.uid === 'PASTE_YOUR_ADMIN_UID_HERE'"
+    },
     "battle": {
       ".read": "auth != null",
       ".write": "auth != null && auth.uid === 'PASTE_YOUR_ADMIN_UID_HERE'",
       "hp": {
-        ".write": "auth != null && newData.exists() && data.exists() && data.parent().child('active').val() === true",
+        ".write": "auth != null && newData.exists() && data.exists() && data.parent().child('active').val() === true && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true) || now < root.child('lock/changedAt').val() + 180000)",
         ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('maxHp').val() && ((auth != null && auth.uid === 'PASTE_YOUR_ADMIN_UID_HERE') || (data.exists() && data.val() - newData.val() <= 90 && newData.val() - data.val() <= 10))"
       },
       "players": {
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && root.child('battle/active').val() === true",
+          ".write": "auth != null && auth.uid === $uid && root.child('battle/active').val() === true && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true) || now < root.child('lock/changedAt').val() + 180000)",
           "name": {
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
@@ -36,7 +40,7 @@
       ".write": "auth != null && auth.uid === 'PASTE_YOUR_ADMIN_UID_HERE'",
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('state').val() === 'lobby') || (data.exists() && !newData.exists() && data.child('host').val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid && newData.child('state').val() === 'lobby' && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000)) || (data.exists() && !newData.exists() && data.child('host').val() === auth.uid))",
         ".validate": "$code.matches(/^[A-Z]{4}$/) && newData.hasChildren(['host', 'state', 'players'])",
         "host": {
           ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()",
@@ -58,18 +62,18 @@
           ".validate": "newData.isNumber()"
         },
         "state": {
-          ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && (newData.val() !== 'playing' || (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000))",
           ".validate": "newData.val() === 'lobby' || newData.val() === 'playing'"
         },
         "game": {
-          ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()"
+          ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000)"
         },
         "boards": {
           ".write": "auth != null && !newData.exists() && root.child('rooms').child($code).child('host').val() === auth.uid",
           "$round": {
             "$team": {
               "$tile": {
-                ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms').child($code).child('players').child(auth.uid).child('team').val() === $team"
+                ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms').child($code).child('players').child(auth.uid).child('team').val() === $team && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000)"
               }
             }
           }
@@ -77,12 +81,12 @@
         "blasts": {
           ".write": "auth != null && !newData.exists() && root.child('rooms').child($code).child('host').val() === auth.uid",
           "$i": {
-            ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms').child($code).child('players').child(auth.uid).exists()"
+            ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms').child($code).child('players').child(auth.uid).exists() && (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000)"
           }
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && ((auth.uid === $uid && (data.exists() || root.child('rooms').child($code).child('state').val() === 'lobby')) || (!newData.exists() && root.child('rooms').child($code).child('host').val() === auth.uid))",
+            ".write": "auth != null && ((auth.uid === $uid && (data.exists() || root.child('rooms').child($code).child('state').val() === 'lobby') && (!newData.exists() || newData.child('on').val() === false || (!root.child('lock').exists() || (root.child('lock/open').val() !== false && root.child('lock/mapOnly').val() !== true && root.child('lock/out').child(auth.uid).val() !== true && root.child('lock/versusOpen').val() !== false) || now < root.child('lock/changedAt').val() + 180000))) || (!newData.exists() && root.child('rooms').child($code).child('host').val() === auth.uid))",
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 40"
             },

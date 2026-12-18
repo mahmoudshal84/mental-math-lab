@@ -299,6 +299,7 @@
   }
   function start() {
     if (R.state !== "ready" && R.state !== "over") return;
+    if (MML.siteLock.blocked && MML.siteLock.blocked()) return; // locked: no new runs
     $("startScreen").hidden = true; $("endScreen").hidden = true;
     newRun(); blur();
     game.start();

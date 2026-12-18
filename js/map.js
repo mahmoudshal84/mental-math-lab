@@ -218,6 +218,7 @@
   }
 
   function newRun(tier) {
+    if (MML.siteLock.blocked && MML.siteLock.blocked()) return; // locked: no new runs
     tier = Math.min(Math.max(1, tier || 1), M.unlocked);
     sel = M.tier = tier;
     // Strings like "geometry:3:1" (topic, stage, kind of question), because Firestore can't store arrays inside arrays.
@@ -496,6 +497,7 @@
 
   $("checkBtn").onclick = check;
   function check() {
+    if (MML.siteLock.blocked && MML.siteLock.blocked()) return;
     const r = M.run, q = r.cur;
     if (busy || selected === null || r.phase !== "ask" || calmLeft()) return;
     busy = true;
