@@ -171,7 +171,7 @@ window.MML = window.MML || {};
     },
     admin: {
       /* Copies the lock settings into the Realtime Database (lock/...), so its rules can keep locked-out
-         students out of boss battles and Versus matches. out = { uid: true } for students whose grade is locked.
+         students out of Versus matches. out = { uid: true } for students whose grade is locked.
          Only writes when something changed, so the 3 minute grace period starts when the teacher locks. */
       async syncLock(want) {
         const { dbm, rt: db } = await rt();
@@ -310,69 +310,15 @@ window.MML = window.MML || {};
     },
   };
 
-  /* ---------- Boss drawings: one per boss (topic) ----------
-     bosses/{topic}: full-size poses, loaded during battles.
-     site/bossArt: small copies of every boss's poses plus the artist, loaded by the home page (one read). */
-  fb.bosses = {
-    async get(topic) {
-      const { fsM, db } = F;
-      try { const s = await fsM.getDoc(fsM.doc(db, "bosses", topic)); return s.exists() ? s.data() : null; }
-      catch (e) { throw friendly(e); }
-    },
-    async art() {
-      const { fsM, db } = F;
-      try { const s = await fsM.getDoc(fsM.doc(db, "site", "bossArt")); return s.exists() ? s.data() : {}; }
-      catch (e) { return {}; }
-    },
-    async save(topic, { artist, frames, thumbs }) {
-      const { fsM, db } = F, bt = fsM.writeBatch(db), now = Date.now();
-      bt.set(fsM.doc(db, "bosses", topic), { artist, frames, updated: now });
-      bt.set(fsM.doc(db, "site", "bossArt"), { [topic]: { artist, frames: thumbs, updated: now } }, { merge: true });
-      try { await bt.commit(); } catch (e) { throw friendly(e); }
-    },
-    async remove(topic) {
-      const { fsM, db } = F, bt = fsM.writeBatch(db);
-      bt.delete(fsM.doc(db, "bosses", topic));
-      bt.set(fsM.doc(db, "site", "bossArt"), { [topic]: fsM.deleteField() }, { merge: true });
-      try { await bt.commit(); } catch (e) { throw friendly(e); }
-    },
-  };
-
-  /* ---------- Boss battles (Firebase Realtime Database) ---------- */
+  /* ---------- Realtime Database (Versus rooms, and the lock copy) ---------- */
   async function rt() {
-    if (!CFG.firebase.databaseURL) throw new Error("Boss battles need the Realtime Database. Add databaseURL to js/config.js (see the README).");
+    if (!CFG.firebase.databaseURL) throw new Error("Versus needs the Realtime Database. Add databaseURL to js/config.js (see the README).");
     if (!F.dbm) {
       F.dbm = await import(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-database.js`);
       F.rt = F.dbm.getDatabase(F.app);
     }
     return F;
   }
-  fb.battle = {
-    async watch(cb) {
-      const { dbm, rt: db } = await rt();
-      return dbm.onValue(dbm.ref(db, "battle"), (s) => cb(s.val()), (e) => cb(null, friendly(e)));
-    },
-    async start(cfg) {
-      const { dbm, rt: db } = await rt();
-      const now = Date.now();
-      await dbm.set(dbm.ref(db, "battle"), Object.assign({}, cfg, { active: true, hp: cfg.maxHp, startedAt: now, endsAt: now + cfg.minutes * 60000 }));
-    },
-    async end() { const { dbm, rt: db } = await rt(); await dbm.update(dbm.ref(db, "battle"), { active: false }); },
-    async join(user, avatar) {
-      const { dbm, rt: db } = await rt();
-      await dbm.update(dbm.ref(db, "battle/players/" + user.uid), { name: user.profile.displayName, avatar: clone(avatar) });
-    },
-    async hit(user, dmg) {
-      const { dbm, rt: db } = await rt();
-      await dbm.runTransaction(dbm.ref(db, "battle/hp"), (hp) => (hp === null ? undefined : Math.max(0, hp - dmg)));
-      await dbm.update(dbm.ref(db, "battle/players/" + user.uid), { damage: dbm.increment(dmg), correct: dbm.increment(1), answered: dbm.increment(1) });
-    },
-    async heal(user, n, maxHp) {
-      const { dbm, rt: db } = await rt();
-      await dbm.runTransaction(dbm.ref(db, "battle/hp"), (hp) => (hp === null ? undefined : Math.min(maxHp, hp + n)));
-      await dbm.update(dbm.ref(db, "battle/players/" + user.uid), { answered: dbm.increment(1) });
-    },
-  };
 
   /* ---------- Friends (Firestore) ----------
      people/{uid}: username (lowercase), name, grade, avatar, seen. Lets students find each other by username.
@@ -738,68 +684,6 @@ window.MML = window.MML || {};
     },
   };
 
-  /* Demo boss drawings: saved in this browser */
-  const CBKEY = "mml-demo-bossart";
-  const cbload = () => { try { return JSON.parse(localStorage.getItem(CBKEY)) || {}; } catch (e) { return {}; } };
-  const cbsave = (d) => {
-    try { localStorage.setItem(CBKEY, JSON.stringify(d)); }
-    catch (e) { throw new Error("This browser is out of room for demo drawings. Remove one and try again."); }
-  };
-  demo.bosses = {
-    async get(topic) { const d = cbload()[topic]; return d ? { artist: d.artist, frames: d.frames, updated: d.updated } : null; },
-    async art() { const all = cbload(), out = {}; for (const [t, d] of Object.entries(all)) out[t] = { artist: d.artist, frames: d.thumbs, updated: d.updated }; return out; },
-    async save(topic, data) { const all = cbload(); all[topic] = Object.assign({}, data, { updated: Date.now() }); cbsave(all); },
-    async remove(topic) { const all = cbload(); delete all[topic]; cbsave(all); },
-  };
-
-  /* Demo boss battles: saved in this browser, with pretend classmates dealing damage */
-  const BKEY = "mml-demo-battle";
-  const bload = () => { try { return JSON.parse(localStorage.getItem(BKEY)); } catch (e) { return null; } };
-  const bsave = (b) => { try { localStorage.setItem(BKEY, JSON.stringify(b)); } catch (e) { } };
-  const BOTS = ["Ava K.", "Leo M.", "Zoe P.", "Eli R.", "Mia T.", "Noah B.", "Ivy C.", "Owen S."];
-  demo.battle = {
-    async watch(cb) {
-      let last = "";
-      const tick = () => {
-        let b = bload();
-        if (b && b.active && b.hp > 0 && Date.now() < b.endsAt && Date.now() - (b.lastBot || 0) > 1100) {
-          const name = BOTS[Math.floor(Math.random() * BOTS.length)], id = "bot-" + name;
-          const dmg = 10 * (1 + Math.floor(Math.random() * 3));
-          b.players = b.players || {};
-          const pl = (b.players[id] = b.players[id] || { name, avatar: { shape: ["dart", "delta", "saucer", "twin"][name.length % 4], color: ["mint", "pink", "ice", "orange"][name.charCodeAt(0) % 4] }, damage: 0, correct: 0, answered: 0 });
-          pl.damage += dmg; pl.correct++; pl.answered++;
-          b.hp = Math.max(0, b.hp - dmg); b.lastBot = Date.now();
-          bsave(b);
-        }
-        const s = JSON.stringify(b);
-        if (s !== last) { last = s; cb(b); }
-      };
-      tick();
-      const t = setInterval(tick, 400);
-      return () => clearInterval(t);
-    },
-    async start(cfg) { const now = Date.now(); bsave(Object.assign({}, cfg, { active: true, hp: cfg.maxHp, startedAt: now, endsAt: now + cfg.minutes * 60000, players: {} })); },
-    async end() { const b = bload(); if (b) { b.active = false; bsave(b); } },
-    async join(user, avatar) {
-      const b = bload(); if (!b) return;
-      b.players = b.players || {};
-      b.players[user.uid] = Object.assign({ damage: 0, correct: 0, answered: 0 }, b.players[user.uid], { name: user.profile.displayName, avatar });
-      bsave(b);
-    },
-    async hit(user, dmg) {
-      const b = bload(); if (!b || !b.active) return;
-      b.hp = Math.max(0, b.hp - dmg);
-      const pl = b.players[user.uid]; if (pl) { pl.damage += dmg; pl.correct++; pl.answered++; }
-      bsave(b);
-    },
-    async heal(user, n, maxHp) {
-      const b = bload(); if (!b || !b.active) return;
-      b.hp = Math.min(maxHp, b.hp + n);
-      const pl = b.players[user.uid]; if (pl) pl.answered++;
-      bsave(b);
-    },
-  };
-
   /* Demo friends: saved in this browser. Pretend classmates are online half the time
      and accept friend requests a few seconds after they're sent. */
   demo.people = {
@@ -936,7 +820,6 @@ window.MML = window.MML || {};
     saveProgress: (user, p, opts) => impl.saveProgress(user, p, opts).then((r) => { MML.backend.people.sync(user, p.avatar); return r; }),
     getBoard: (o) => impl.getBoard(o),
     admin: impl.admin,
-    battle: impl.battle,
     settings: impl.settings,
     // Answer Check: watch(cb, set) calls cb({ lesson, items, changedAt }) now and after every change; returns a stop function.
     // set = "written" (default, 30 answers) or "practice" (Practice Set, 26 answers a–z). countOf(set) gives the number of answers.
@@ -947,7 +830,6 @@ window.MML = window.MML || {};
       async watch(cb, set) { await MML.backend.init(); return impl.answers.watch(cb, set); },
       save: (a, set) => impl.answers.save(a, set),
     },
-    bosses: impl.bosses,
     friends: impl.friends,
     maxFriends: MAX_FRIENDS,
     live: impl.live,

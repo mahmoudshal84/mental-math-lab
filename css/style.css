@@ -327,61 +327,12 @@ table.students .acts { display: flex; gap: 6px; }
 .arcade .tabs { margin: 12px 0 0; }
 .arcade .tab { border-color: rgba(255,79,139,.6); }
 .arcade .tab[aria-selected="true"] { background: var(--pink); border-color: var(--pink); color: var(--ink); }
-.boss-card { margin-top: 20px; display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--mint); color: var(--ink); border-radius: var(--radius-lg); padding: 20px 26px; box-shadow: 8px 8px 0 var(--ink); }
-.boss-card h3 { font-family: var(--display); font-weight: 400; font-size: 1.6rem; margin: 0 0 4px; }
-.boss-card p { margin: 0; max-width: 56ch; }
-.boss-card .btn { background: var(--ink); color: var(--mint); }
-
-/* Boss battle page */
-body.boss-page { min-height: 100vh; }
-.boss-wrap { max-width: 1200px; margin: 0 auto; padding: 16px 20px 40px; }
-.boss-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.boss-top h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.5rem, 4vw, 2.6rem); margin: 0; color: var(--sun); text-align: center; text-shadow: 0.05em 0.05em 0 var(--ink); }
-.nav-back, .boss-time { background: var(--ink); color: var(--paper); border-radius: var(--radius-sm); padding: 8px 14px; font-weight: 600; text-decoration: none; min-width: 120px; text-align: center; }
-.hpbar { position: relative; height: 34px; background: var(--ink); border-radius: 17px; overflow: hidden; margin: 14px 0; border: 3px solid var(--ink); }
-.hpbar span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--pink), #ff8a3d); transition: width 0.3s; }
-.hpbar b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #fff; text-shadow: 0 1px 2px #000; }
-.hpbar.small { height: 22px; }
-.boss-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
-.boss-stage { background: var(--ink); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 6px 6px 0 var(--ink); }
-.boss-stage canvas { display: block; width: 100%; height: 42vh; min-height: 260px; }
-.boss-side { background: var(--paper); color: var(--ink); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: 6px 6px 0 var(--ink); }
-.boss-side h2 { font-size: 1.15rem; margin: 0 0 8px; }
-.dmg-list { list-style: none; padding: 0; margin: 0; }
-.dmg-list li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; }
-.dmg-list li.me { background: var(--sun); }
-.dmg-list li.empty { display: block; opacity: 0.7; }
-.dmg-list span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.you { border-top: 2px dashed #c9cef0; margin-top: 10px; padding-top: 10px; }
-.you p { margin: 2px 0; }
-.boss-q { background: var(--paper); color: var(--ink); border-radius: var(--radius-lg); padding: 18px 22px; margin-top: 16px; box-shadow: 6px 6px 0 var(--ink); text-align: center; }
-.boss-prompt { font-size: clamp(1.6rem, 4.5vw, 2.4rem); font-weight: 700; margin: 0 0 12px; }
-.boss-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.choice { font: inherit; font-weight: 700; font-size: 1.35rem; padding: 14px 10px; border-radius: 12px; border: 3px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
-.choice:hover { background: #fff6c2; }
-.choice kbd { font-size: 0.7rem; vertical-align: middle; }
-.choice.right { background: var(--mint); }
-.choice.wrong { background: var(--pink); color: #fff; }
-.boss-fb { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; }
-.boss-fb.good { color: #0a7a55; }
-.boss-fb.bad { color: #c4124f; }
-.boss-msg { margin-top: 16px; text-align: center; }
-.boss-msg .actions { justify-content: center; }
-body.screen .boss-grid { grid-template-columns: 1fr 340px; }
-body.screen .boss-stage canvas { height: 70vh; }
-body.screen .dmg-list li { font-size: 1.2rem; }
-@media (max-width: 800px) { .boss-grid { grid-template-columns: 1fr; } .boss-choices { grid-template-columns: repeat(2, 1fr); } }
 
 /* v3 fixes: layering and sizing */
 .overlay { z-index: 20; }
 .hud { z-index: 10; }
 .tip-panel { bottom: 130px; }
 .game-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.boss-stage { position: relative; min-height: 42vh; }
-.boss-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
-body.screen .boss-stage { min-height: 68vh; }
-body.screen .boss-stage canvas { height: 100%; }
-.join-note { background: var(--sun); border-radius: var(--radius-sm); padding: 10px 12px; font-weight: 600; margin-top: 12px; }
 
 /* ---------- Website backgrounds (bought in the Hangar) ---------- */
 body[data-site], .site-swatch { background-attachment: fixed; }
@@ -428,22 +379,8 @@ body[data-site="galaxy"], .site-swatch[data-site="galaxy"] {
 .lock-screen .actions { justify-content: center; }
 .arc-closed { background: rgba(246,247,255,.12); border-radius: var(--radius-sm); padding: 14px 18px; font-weight: 600; margin: 0; align-self: center; }
 
-/* ---------- Hub: grade badge and boss trophies ---------- */
+/* ---------- Hub: grade badge ---------- */
 .grade-chip { display: inline-block; background: var(--sun); color: var(--ink); font-weight: 700; font-size: 0.85rem; padding: 2px 10px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
-.trophies { margin-top: 20px; background: rgba(21,26,69,.55); border-radius: var(--radius-lg); padding: 20px 24px; }
-.trophies h3 { font-family: var(--display); font-weight: 400; font-size: 1.5rem; margin: 0 0 4px; color: var(--sun); }
-.trophies h4 { margin: 18px 0 6px; }
-.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.trophy { background: rgba(246,247,255,.08); border: 2px dashed rgba(246,247,255,.25); border-radius: var(--radius-sm); padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.trophy.won { background: var(--paper); color: var(--ink); border: 2px solid var(--sun); box-shadow: 4px 4px 0 var(--ink); }
-.trophy canvas { width: 140px; height: 110px; }
-.trophy b { font-size: 0.95rem; line-height: 1.2; }
-.trophy small { font-size: 0.8rem; opacity: 0.85; }
-.pips { display: flex; gap: 4px; }
-.pips span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid currentColor; font-size: 0.75rem; font-weight: 700; display: grid; place-items: center; opacity: 0.45; }
-.pips span.on { background: var(--mint); color: var(--ink); border-color: var(--ink); opacity: 1; }
-.battle-log { margin: 0; padding-left: 20px; }
-.battle-log li.won { font-weight: 600; }
 
 /* Admin: site access */
 .access { margin-bottom: 28px; }
@@ -457,32 +394,7 @@ body[data-site="galaxy"], .site-swatch[data-site="galaxy"] {
 .grade-locks .note { flex-basis: 100%; margin: 0; }
 .grade-locks .btn { padding: 6px 14px; font-size: 0.9rem; }
 
-.boss-title { text-align: center; }
-.boss-credit { margin: 2px 0 0; font-weight: 600; color: var(--paper); }
-
-/* Admin: student-drawn bosses */
-.drawn-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 12px 0; }
-.drawn-card { background: #eef0ff; border-radius: var(--radius-sm); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.drawn-card canvas { width: 140px; height: 120px; background: repeating-conic-gradient(#e2e5f7 0% 25%, #fff 0% 50%) 50% / 16px 16px; border-radius: 8px; }
-.drawn-card .btn { padding: 6px 12px; font-size: 0.85rem; }
-.drawn-preview { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; margin: 10px 0 14px; }
-.drawn-preview canvas { width: 260px; height: 220px; border-radius: var(--radius-sm); border: 2px solid #c9cef0;
-  background: repeating-conic-gradient(#e2e5f7 0% 25%, #fff 0% 50%) 50% / 20px 20px; }
-.check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-@media (max-width: 640px) { .drawn-preview { grid-template-columns: 1fr; } }
-
-.trophy small.dmg { font-weight: 700; opacity: 1; }
-.trophy small.artist { font-style: italic; }
-#drawnAdd { background: #eef0ff; color: var(--ink); }
-#drawnAdd summary { color: var(--cobalt); }
-
-.drawn-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.drawn-card.editing { outline: 3px solid var(--sun); }
-.drawn-card small { min-height: 2.6em; }
-.drawn-editor { background: #eef0ff; border-radius: var(--radius-sm); padding: 16px 20px; margin-top: 8px; }
-.drawn-editor h3 { margin: 0 0 10px; }
 .saved-note { color: #0a7a55; font-weight: 700; }
-.drawn-card .btn-primary { margin-top: auto; }
 
 /* ---------- Leaderboards (v5 layout) ---------- */
 .lb-controls { background: rgba(21,26,69,.55); border-radius: var(--radius-lg); padding: 14px 18px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -619,7 +531,7 @@ body[data-site="legend"], .site-swatch[data-site="legend"] {
   background-size: 90px 90px, 55px 55px, 100% 100%, 100% 100%, 100% 100%, 100% 100%; background-position: 0 0, 25px 35px, 0 0, 0 0, 0 0, 0 0; }
 /* On vibrant backgrounds, see-through pieces get a dark tint so their text stays readable */
 :is(body[data-site="candy"], body[data-site="tropical"], body[data-site="aurora"], body[data-site="lava"], body[data-site="sunburst"], body[data-site="rainbow"])
-  :is(.topic:not([aria-pressed="true"]), .level:disabled, .trophies, .lb-controls, .arc-closed, .trophy:not(.won)) {
+  :is(.topic:not([aria-pressed="true"]), .level:disabled, .lb-controls, .arc-closed) {
   background-color: rgba(15, 12, 45, 0.55);
 }
 :is(body[data-site="candy"], body[data-site="tropical"], body[data-site="aurora"], body[data-site="lava"], body[data-site="sunburst"], body[data-site="rainbow"])
@@ -675,7 +587,7 @@ body[data-site="legend"], .site-swatch[data-site="legend"] {
 .friends-main .error:empty { min-height: 0; margin: 0 0 12px; }
 
 /* ---------- Versus ---------- */
-/* Home page card (pink, next to the mint boss card) */
+/* Home page card (orange) */
 .versus-card { margin-top: 20px; display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: #ff8a3d; color: var(--ink); border-radius: var(--radius-lg); padding: 20px 26px; box-shadow: 8px 8px 0 var(--ink); }
 .versus-card h3 { font-family: var(--display); font-weight: 400; font-size: 1.6rem; margin: 0 0 4px; }
 .versus-card p { margin: 0; max-width: 56ch; }
@@ -861,7 +773,7 @@ body.in-race { overflow-x: hidden; }
 .standings b { font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { .rock.boom, .rock.landed { animation-duration: 0.01s; } }
 .mix-note { font-weight: 600; background: #eef0ff; border-radius: var(--radius-sm); padding: 8px 12px; margin: 10px 0; }
-/* ---------- Home page: turning gradient borders on the Arcade, Versus, and boss cards ---------- */
+/* ---------- Home page: turning gradient borders on the Arcade and Versus cards ---------- */
 @property --card-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes card-turn { to { --card-turn: 360deg; } }
 
@@ -884,16 +796,7 @@ body.in-race { overflow-x: hidden; }
   animation: card-turn 8s linear infinite reverse;
 }
 
-/* Class Boss Battle: fiery pink, orange, and gold around the mint card */
-.boss-card {
-  border: 6px solid transparent;
-  background:
-    linear-gradient(var(--mint), var(--mint)) padding-box,
-        conic-gradient(from var(--card-turn), #c9fff0, var(--mint), #0b9a6c, var(--mint), #c9fff0) border-box;
-  animation: card-turn 12s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) { .arcade, .versus-card, .boss-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .arcade, .versus-card { animation: none; } }
 
 /* Admin: MAP Practice history in the student table */
 .map-cell .map-trend { font-size: 0.8rem; opacity: 0.75; margin: 2px 0 4px; white-space: nowrap; }

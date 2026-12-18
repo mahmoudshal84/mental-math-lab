@@ -32,14 +32,14 @@
   }
 
   let students = [], studentsLoaded = false, lockSettings = null, lockChain = Promise.resolve();
-  /* Keep the Realtime Database's copy of the locks up to date (boss battles and Versus check it).
+  /* Keep the Realtime Database's copy of the locks up to date (Versus checks it).
      Runs when the settings change and whenever the student list loads. */
   function syncLock() {
     if (!lockSettings || !studentsLoaded || !B.admin.syncLock) return;
     const lg = lockSettings.lockedGrades || [], out = {};
     for (const st of students) if (lg.includes(+st.grade)) out[st.uid] = true;
     const want = { open: !!lockSettings.open, mapOnly: !!lockSettings.mapOnly, versusOpen: lockSettings.versusOpen !== false, out };
-    lockChain = lockChain.then(() => B.admin.syncLock(want)).catch((e) => console.warn("Lock copy for battles/Versus failed:", e));
+    lockChain = lockChain.then(() => B.admin.syncLock(want)).catch((e) => console.warn("Lock copy for Versus failed:", e));
   }
   function start() {
     show("adminView");
@@ -53,8 +53,8 @@
     $("printBtn").onclick = printCards;
     setupLinks();
     setupAccess();
-    setupBoss();
-    setupDrawn();
+    // Boss battles and boss drawings were removed (Dec 2026). An old cached admin.html still has their panels.
+    for (const id of ["bossPanel", "drawnPanel"]) { const el = $(id); if (el) el.remove(); }
     setupVersus();
     load().then(setupFriends);
   }
@@ -456,13 +456,6 @@
       $("arcBtn").className = "btn " + (s.arcadeOpen ? "btn-danger" : "btn-primary");
       $("siteBtn").disabled = $("arcBtn").disabled = false;
       if (document.activeElement !== $("lockMsgIn")) $("lockMsgIn").value = s.message;
-      const warn = $("bossLockWarn");
-      if (warn) {
-        warn.textContent = !s.open ? "The site is locked, so students can't join a battle. Open the site first."
-          : lg.length ? `The site is locked for ${gradeList(lg)}, so those students can't join a battle.`
-          : s.mapOnly ? "Only MAP Practice is open, so students can't join a battle. Unlock everything else first." : "";
-        warn.hidden = !warn.textContent;
-      }
     };
     B.settings.watch((v, err) => { s = v; $("accessErr").textContent = err ? err.message : ""; draw(); if (!err) { lockSettings = v; syncLock(); } })
       .catch((e) => ($("accessErr").textContent = e.message));
@@ -490,160 +483,6 @@
       $("lockMsgNote").textContent = " Saved.";
       setTimeout(() => ($("lockMsgNote").textContent = ""), 2000);
     };
-  }
-
-  /* Boss drawings: one per boss. Cards show each boss's current look; the editor uploads and cleans a drawing. */
-  const previews = []; // { canvas, frames } or { canvas, builtin: topic }, animated together
-  function animatePreviews() {
-    const t = performance.now() / 1000;
-    for (const p of previews) {
-      if (!p.canvas.isConnected || p.canvas.offsetParent === null) continue;
-      const c = p.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
-      if (c.width !== Math.round(w * dpr)) { c.width = w * dpr; c.height = h * dpr; }
-      const x = c.getContext("2d");
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.clearRect(0, 0, w, h);
-      if (p.builtin) MML.drawBoss(x, p.builtin, w / 2, h * 0.58, Math.min(w, h) * 0.6, t, 0, 0);
-      else if (p.frames && p.frames.length) MML.drawCustomBoss(x, { frames: p.frames }, w / 2, h / 2, Math.min(w, h) * 0.8, t, 0, 0);
-    }
-    requestAnimationFrame(animatePreviews);
-  }
-  const toImages = (srcs) => Promise.all(srcs.map((s) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = s; }))).then((a) => a.filter(Boolean));
-  // Small copies for the trophy shelf, so students' home pages load quickly
-  async function makeThumbs(frames) {
-    const ims = await toImages(frames);
-    return ims.map((im) => {
-      const s = Math.min(1, 180 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
-      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
-      const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height);
-      const u = c.toDataURL("image/webp", 0.8);
-      return u.startsWith("data:image/webp") ? u : c.toDataURL("image/png");
-    });
-  }
-
-  let editing = null; // the topic whose drawing is being uploaded
-  let openEditor = () => {}; // set up in setupDrawn
-  async function loadDrawn(fresh) {
-    const art = await MML.loadBossArt(fresh);
-    const list = $("drawnList"); list.innerHTML = "";
-    for (let i = previews.length - 1; i >= 0; i--) if (previews[i].list) previews.splice(i, 1);
-    for (const t of P.order) {
-      const d = art[t], boss = MML.bosses[t];
-      const card = document.createElement("div"); card.className = "drawn-card" + (editing === t ? " editing" : "");
-      const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true");
-      const nm = document.createElement("b"); nm.textContent = boss.name;
-      const info = document.createElement("small");
-      info.textContent = d ? `${P.strands[t].name}. Drawn by ${d.artist || "a student"}, ${d.frames.length} pose${d.frames.length === 1 ? "" : "s"}.` : `${P.strands[t].name}. Built-in art.`;
-      const up = document.createElement("button"); up.type = "button"; up.className = "btn btn-primary";
-      up.textContent = d ? "Replace drawing" : "Upload drawing";
-      up.onclick = () => openEditor(t, d);
-      card.append(cv, nm, info, up);
-      if (d) {
-        const del = document.createElement("button"); del.type = "button"; del.className = "btn btn-ghost"; del.textContent = "Use built-in art";
-        del.onclick = async () => {
-          if (!confirm(`Go back to the built-in art for ${boss.name}? The drawing will be deleted.`)) return;
-          try { await B.bosses.remove(t); MML.customBossCache[t] = null; loadDrawn(true); } catch (e) { $("dErr").textContent = e.message; }
-        };
-        card.appendChild(del);
-      }
-      list.appendChild(card);
-      previews.push(d ? { canvas: cv, frames: d.frames, list: true } : { canvas: cv, builtin: t, list: true });
-    }
-  }
-
-  function setupDrawn() {
-    let result = null, busy = 0;
-    const main = { canvas: $("dPrev"), frames: [] };
-    previews.push(main);
-    requestAnimationFrame(animatePreviews);
-    function reset() {
-      ["dArtist", "dF1", "dF2", "dF3"].forEach((id) => ($(id).value = ""));
-      $("dInside").checked = true; $("dCenter").checked = false; $("dStrength").value = 40;
-      result = null; main.frames = []; $("dSave").disabled = true; $("dErr").textContent = "";
-      $("dInfo").textContent = "Choose at least pose 1 to see a preview.";
-    }
-    openEditor = (t, d) => {
-      editing = t; reset();
-      $("dTitle").textContent = `${d ? "Replace the drawing" : "Upload a drawing"} for ${MML.bosses[t].name}`;
-      if (d) $("dArtist").value = d.artist || "";
-      $("drawnEditor").hidden = false;
-      loadDrawn();
-      $("drawnEditor").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    $("dCancel").onclick = () => { editing = null; reset(); $("drawnEditor").hidden = true; loadDrawn(); };
-    async function rebuild() {
-      const files = ["dF1", "dF2", "dF3"].map((id) => $(id).files[0]).filter(Boolean);
-      $("dErr").textContent = ""; result = null; $("dSave").disabled = true;
-      if (!$("dF1").files[0]) { main.frames = []; $("dInfo").textContent = "Choose at least pose 1 to see a preview."; return; }
-      const job = ++busy;
-      $("dInfo").textContent = "Cleaning up the drawing…";
-      try {
-        const imgs = await Promise.all(files.map(MML.bossMaker.loadFile));
-        await new Promise((r) => setTimeout(r, 20));
-        const r = MML.bossMaker.process(imgs, { strength: +$("dStrength").value, center: $("dCenter").checked, keepInside: $("dInside").checked });
-        if (job !== busy) return;
-        result = r;
-        main.frames = await toImages(r.frames);
-        $("dInfo").textContent = `${r.frames.length} pose${r.frames.length === 1 ? "" : "s"}, ${Math.round(r.bytes / 1024)} KB. Looks good? Save it.`;
-        $("dSave").disabled = false;
-      } catch (e) { if (job === busy) { $("dErr").textContent = e.message; $("dInfo").textContent = ""; main.frames = []; } }
-    }
-    let timer = null;
-    const soon = () => { clearTimeout(timer); $("dSave").disabled = true; timer = setTimeout(rebuild, 250); };
-    ["dF1", "dF2", "dF3", "dCenter", "dInside"].forEach((id) => ($(id).onchange = soon));
-    $("dStrength").oninput = soon;
-    $("dSave").onclick = async () => {
-      if (!result || !editing) return;
-      $("dSave").disabled = true;
-      const t = editing, name = MML.bosses[t].name;
-      try {
-        const thumbs = await makeThumbs(result.frames);
-        await B.bosses.save(t, { artist: $("dArtist").value.trim().slice(0, 40), frames: result.frames, thumbs });
-        MML.customBossCache[t] = null;
-        editing = null; reset(); $("drawnEditor").hidden = true;
-        await loadDrawn(true);
-        $("dErr").textContent = "";
-        $("dInfo").textContent = "";
-        alertSaved(name);
-      } catch (e) { $("dErr").textContent = e.message; $("dSave").disabled = false; }
-    };
-    loadDrawn(true);
-  }
-  function alertSaved(name) {
-    const n = document.createElement("p"); n.className = "note saved-note"; n.textContent = `Saved! ${name} now uses the new drawing.`;
-    $("drawnList").before(n); setTimeout(() => n.remove(), 4000);
-  }
-
-  function setupBoss() {
-    const bt = $("bTopic"), bl = $("bLevel");
-    for (const id of P.order) bt.add(new Option(`${P.strands[id].name} (${MML.bosses[id].name})`, id));
-    const fill = () => { bl.innerHTML = ""; P.strands[bt.value].levels.forEach((lv, i) => bl.add(new Option(`${i + 1}: ${lv.name}`, i + 1))); };
-    bt.onchange = fill; fill();
-    let live = null;
-    $("bStart").onclick = async () => {
-      $("bErr").textContent = "";
-      const count = Math.max(1, Math.min(80, +$("bCount").value || 25)), minutes = +$("bMin").value, diff = +$("bDiff").value;
-      const maxHp = Math.round((count * minutes * 100 * diff) / 10) * 10;
-      $("bStart").disabled = true;
-      try { await B.battle.start({ topic: bt.value, level: +bl.value, minutes, maxHp, bossName: MML.bosses[bt.value].name }); }
-      catch (e) { $("bErr").textContent = e.message; }
-      $("bStart").disabled = false;
-    };
-    $("bEnd").onclick = async () => {
-      if (!confirm("End the battle now? Students keep the coins they've earned.")) return;
-      try { await B.battle.end(); } catch (e) { $("bErr").textContent = e.message; }
-    };
-    const draw = () => {
-      const b = live, on = b && b.startedAt && b.active && b.hp > 0 && Date.now() < b.endsAt;
-      $("bossSetup").hidden = !!on; $("bossLive").hidden = !on;
-      if (!on) return;
-      const players = Object.keys(b.players || {}).length, left = Math.max(0, b.endsAt - Date.now());
-      $("bLiveText").textContent = `${b.bossName}: ${Math.ceil(b.hp)} of ${b.maxHp} health left. ${players} player${players === 1 ? "" : "s"}. ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")} left.`;
-      $("bHp").style.width = (b.hp / b.maxHp) * 100 + "%";
-    };
-    B.battle.watch((b, err) => { if (err) { $("bErr").textContent = err.message; return; } live = b; draw(); })
-      .catch((e) => { $("bErr").textContent = e.message; });
-    setInterval(draw, 1000);
   }
 
   function setupLinks() {

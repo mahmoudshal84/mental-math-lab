@@ -172,66 +172,6 @@
       <p class="error" id="vsErr" role="alert"></p>
     </section>
 
-    <section class="panel" id="bossPanel">
-      <h2>Class boss battle</h2>
-      <div id="bossSetup">
-        <p class="note">Everyone who opens "Join the battle" fights the same boss. Put the big-screen view on your projector.</p>
-        <div class="row">
-          <label class="field">Topic <select id="bTopic"></select></label>
-          <label class="field">Level <select id="bLevel"></select></label>
-          <label class="field" style="max-width:150px">Students playing <input id="bCount" type="number" min="1" max="80" value="25"></label>
-          <label class="field" style="max-width:120px">Minutes <select id="bMin"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
-          <label class="field" style="max-width:150px">Boss strength <select id="bDiff"><option value="0.6">Easy</option><option value="1" selected>Normal</option><option value="1.4">Hard</option></select></label>
-        </div>
-        <p class="error" id="bossLockWarn" hidden></p>
-        <button class="btn btn-primary" id="bStart" type="button">Start battle</button>
-      </div>
-      <div id="bossLive" hidden>
-        <p id="bLiveText"></p>
-        <div class="hpbar small"><span id="bHp"></span></div>
-        <div class="actions">
-          <a class="btn btn-primary" href="boss.html?screen=1" target="_blank" rel="noopener">Open big-screen view</a>
-          <button class="btn btn-ghost" id="bEnd" type="button">End battle</button>
-        </div>
-      </div>
-      <p class="error" id="bErr" role="alert"></p>
-    </section>
-
-    <section class="panel" id="drawnPanel">
-      <h2>Boss drawings</h2>
-      <p class="note">Give any boss a student-drawn look. Scan the drawing (or take a photo in good light) and upload up to 3 poses.
-        The poses play in a loop, so a hand can wave or a mouth can chomp. The drawing is used in every battle against that boss
-        and on every student's trophy shelf.</p>
-      <p class="note"><b>Tips for students:</b> draw on plain white paper with dark outlines and bold colors, and fill most of the page.
-        For poses 2 and 3, trace pose 1 onto a new sheet (hold both up to a window) and change only the part that moves.</p>
-      <div class="drawn-list" id="drawnList"></div>
-      <div class="drawn-editor" id="drawnEditor" hidden>
-        <h3 id="dTitle">Drawing</h3>
-        <label class="field" style="max-width:320px">Drawn by <input id="dArtist" maxlength="40" list="dArtists" placeholder="Like Maya R."><datalist id="dArtists"></datalist></label>
-        <div class="row">
-          <label class="field">Pose 1 <input type="file" id="dF1" accept="image/*"></label>
-          <label class="field">Pose 2 (optional) <input type="file" id="dF2" accept="image/*"></label>
-          <label class="field">Pose 3 (optional) <input type="file" id="dF3" accept="image/*"></label>
-        </div>
-        <div class="drawn-preview">
-          <canvas id="dPrev" aria-label="Preview of the drawing"></canvas>
-          <div>
-            <label class="field">Background removal <input type="range" id="dStrength" min="0" max="100" value="40"></label>
-            <p class="note">Move it right if paper or shadows still show. Move it left if parts of the drawing disappear.</p>
-            <label class="check"><input type="checkbox" id="dInside" checked> Keep white parts inside the drawing (like eyes and teeth)</label>
-            <p class="note">Turn this off if a patch of paper shows up somewhere it shouldn't, like between an arm and the body.</p>
-            <label class="check"><input type="checkbox" id="dCenter"> Center each pose (turn this on if the preview jumps around)</label>
-            <p class="note" id="dInfo">Choose at least pose 1 to see a preview.</p>
-          </div>
-        </div>
-        <div class="actions">
-          <button class="btn btn-primary" id="dSave" type="button" disabled>Save drawing</button>
-          <button class="btn btn-ghost" id="dCancel" type="button">Cancel</button>
-        </div>
-      </div>
-      <p class="error" id="dErr" role="alert"></p>
-    </section>
-
     <details class="teacher">
       <summary>Class links</summary>
       <p>Pick a topic and level. Students who open the link (after logging in) start right there, even if they haven't unlocked that level yet.</p>
@@ -256,11 +196,9 @@
   <script src="js/problems.js"></script>
   <script src="js/avatar.js?v=20261218"></script>
   <script src="js/progress.js?v=20261218"></script>
-  <script src="js/backend.js?v=20261218c"></script>
+  <script src="js/backend.js?v=20261218d"></script>
   <script src="js/lock.js?v=20261218c"></script>
-  <script src="js/boss-art.js"></script>
-  <script src="js/boss-maker.js"></script>
-  <script src="js/admin.js?v=20261218c"></script>
+  <script src="js/admin.js?v=20261218d"></script>
   <script src="js/mathfmt.js?v=20261119"></script>
   <script src="js/answers-admin.js?v=20261214"></script>
 </body>

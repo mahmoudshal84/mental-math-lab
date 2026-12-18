@@ -1,7 +1,7 @@
 /* Mental Math Lab: Versus invites
    When a friend invites this student to a match, a card pops up in the corner with
    Join and No thanks. Invites expire after 3 minutes. Started by lock.js on pages
-   that load this file (not during games or boss battles, so nobody gets interrupted). */
+   that load this file (not during games, so nobody gets interrupted). */
 window.MML = window.MML || {};
 MML.invites = (function () {
   const EXPIRE_MS = 3 * 60000;

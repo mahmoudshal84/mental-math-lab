@@ -75,7 +75,8 @@
         if (mc) { mc.hidden = s.mapOpen !== false; $("mapBtn").hidden = s.mapOpen === false; }
       },
     });
-    renderTrophies();
+    // Boss battles and trophies were removed (Dec 2026). An old cached index.html still has their cards, so take them off.
+    for (const el of document.querySelectorAll(".boss-card, .trophies")) el.remove();
     showFriendRequests();
     $("coins").textContent = prog.coins;
     const vr = prog.versus;
@@ -208,8 +209,6 @@
     }
     update();
 
-    // Boss trophies: one card per boss (topic), using the student drawing if the teacher uploaded one.
-    // Each card shows this student's own damage: the total across their battles and their best single battle.
     // Friends: add this student to the name list, then show how many friend requests are waiting
     async function showFriendRequests() {
       await B.people.sync(user, prog.avatar);
@@ -219,79 +218,6 @@
         $("friendsLink").setAttribute("aria-label", n ? `Friends, ${n} new request${n > 1 ? "s" : ""}` : "Friends");
       } catch (e) { }
     }
-    async function renderTrophies() {
-      const list = prog.bosses || [], grid = $("trophies");
-      const winsAll = list.filter((b) => b.won).length;
-      $("trophyHint").textContent = winsAll
-        ? `Your class has beaten ${winsAll} boss${winsAll === 1 ? "" : "es"} in battles you joined. Beat each boss on every level to fill in its circles.`
-        : "Join a Class Boss Battle and help take the boss down to earn its trophy. Each boss can be beaten on every level.";
-      const art = await MML.loadBossArt();
-      grid.innerHTML = "";
-      const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-      const animated = [];
-      for (const t of P.order) {
-        const boss = MML.bosses[t], n = P.strands[t].levels.length, drawing = art[t];
-        const fights = list.filter((b) => b.topic === t), wins = fights.filter((b) => b.won);
-        const el = document.createElement("div");
-        el.className = "trophy" + (wins.length ? " won" : "");
-        const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true");
-        const w = 140, hh = 110, dpr = Math.min(window.devicePixelRatio || 1, 2);
-        cv.width = w * dpr; cv.height = hh * dpr;
-        const c = cv.getContext("2d"); c.scale(dpr, dpr);
-        if (drawing) animated.push({ c, w, hh, cb: drawing, dim: !wins.length });
-        else { if (!wins.length) c.globalAlpha = 0.3; MML.drawBoss(c, t, w / 2, hh * 0.64, 68, 0.6, 0, 0); }
-        const name = document.createElement("b"); name.textContent = boss.name;
-        const by = drawing && drawing.artist ? document.createElement("small") : null;
-        if (by) { by.className = "artist"; by.textContent = `Drawn by ${drawing.artist}`; }
-        const pips = document.createElement("div"); pips.className = "pips";
-        const beatenLevels = [];
-        for (let lv = 1; lv <= n; lv++) {
-          const k = wins.filter((b) => b.level === lv).length, p = document.createElement("span");
-          p.className = k ? "on" : ""; p.textContent = lv;
-          p.title = k ? `Level ${lv}: beaten ${plural(k, "time")}` : `Level ${lv}: not beaten yet`;
-          if (k) beatenLevels.push(lv);
-          pips.appendChild(p);
-        }
-        const status = document.createElement("small");
-        status.textContent = wins.length ? `Levels beaten: ${beatenLevels.join(", ")}`
-          : fights.length ? `Fought ${plural(fights.length, "time")}, not beaten yet` : "Not beaten yet";
-        let dmg = null;
-        if (fights.length) {
-          const total = fights.reduce((s, b) => s + (b.dmg || 0), 0), best = Math.max(...fights.map((b) => b.dmg || 0));
-          dmg = document.createElement("small"); dmg.className = "dmg";
-          dmg.textContent = fights.length > 1 ? `Your damage: ${total} (best battle: ${best})` : `Your damage: ${total}`;
-        }
-        el.append(cv, name, ...[by, pips, status, dmg].filter(Boolean));
-        el.setAttribute("aria-label", `${boss.name}: ${status.textContent}${dmg ? ". " + dmg.textContent : ""}`);
-        grid.appendChild(el);
-      }
-      if (animated.length) {
-        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const tick = (now) => {
-          for (const a of animated) {
-            a.c.clearRect(0, 0, a.w, a.hh);
-            a.c.globalAlpha = a.dim ? 0.35 : 1;
-            MML.drawCustomBoss(a.c, a.cb, a.w / 2, a.hh / 2 + 4, 96, reduced ? 0 : now / 1000, 0, 0);
-            a.c.globalAlpha = 1;
-          }
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }
-
-      const log = $("battleLog"); log.innerHTML = "";
-      const recent = list.slice(-5).reverse();
-      $("logTitle").hidden = recent.length === 0;
-      for (const b of recent) {
-        const li = document.createElement("li");
-        const when = new Date(b.at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        const nm = (MML.bosses[b.topic] || MML.bosses.facts).name;
-        li.className = b.won ? "won" : "";
-        li.textContent = `${when}: ${b.won ? `Beat ${nm}` : `${nm} got away`}, level ${b.level}. You dealt ${b.dmg} damage.`;
-        log.appendChild(li);
-      }
-    }
-
     // Small still pictures of each game, using the student's own ship and background
     function drawCard(g, cv) {
       const w = 300, h = 120, dpr = Math.min(window.devicePixelRatio || 1, 2);

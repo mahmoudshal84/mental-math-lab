@@ -1,7 +1,7 @@
 # Mental Math Lab
 
 Mental math games for grades 6–8: Lane Runner, Type to Blast, Running Total, Number Line,
-Make the Target, and Class Boss Battle. Student accounts, stars, leaderboards, and a ship shop.
+and Make the Target, plus Versus, Arcade, and MAP Practice. Student accounts, stars, leaderboards, and a ship shop.
 Runs on free services: GitHub Pages (the website) and Firebase (logins and data).
 
 ## Try it first (demo mode)
@@ -59,9 +59,8 @@ Firebase console → **Authentication → Settings → Authorized domains → Ad
    The yellow "Demo mode" bar should be gone.
 2. Add one test student, then open the site in an incognito window and log in as that student.
 3. Play a round. The end screen should say **Saved**. Check the Leaderboards.
-4. Start a short boss battle from the admin page and join it as the test student.
-5. Try **Lock the site** and watch the student window lock within a few seconds. Then open it again.
-6. Try it on a school Chromebook on the school network, to make sure the filter allows it.
+4. Try **Lock the site** and watch the student window lock within a few seconds. Then open it again.
+5. Try it on a school Chromebook on the school network, to make sure the filter allows it.
 7. Add your real students (bulk add is fastest) and print login cards.
 
 ### Updating the site later
@@ -78,11 +77,10 @@ Your Firebase settings in `js/config.js` are meant to be public; the security ru
 | `index.html`, `js/hub.js` | Student login and home page |
 | `play.html`, `js/game-shell.js` | Runs every game: lives, streaks, the answered counter, stars, saving |
 | `js/game-lane.js`, `game-blast.js`, `game-total.js`, `game-line.js`, `game-target.js` | The five games |
-| `js/boss-maker.js` | Cleans up scanned drawings for boss drawings |
 | `js/help.js` | The Help guide for students |
 | `js/lock.js` | The lock screen students see when you close the site or Arcade |
 | `js/games.js` | Game names, which topics each game supports, answers needed for stars |
-| `boss.html`, `js/boss.js`, `js/boss-art.js` | Class Boss Battle (student view, and `boss.html?screen=1` for the projector) |
+| `boss.html` | Sends old Class Boss Battle links to the home page (boss battles were removed in Dec 2026) |
 | `lane-runner.html` | Forwards old Lane Runner links to `play.html` |
 | `hangar.html`, `js/hangar.js` | Ship shop |
 | `leaderboards.html`, `js/leaderboards.js` | Leaderboards |
@@ -93,7 +91,7 @@ Your Firebase settings in `js/config.js` are meant to be public; the security ru
 | `js/backend.js` | Firebase connection (and demo mode) |
 | `js/config.js` | Your Firebase settings |
 | `firestore.rules` | Firestore security rules |
-| `database.rules.json` | Realtime Database rules (boss battles) |
+| `database.rules.json` | Realtime Database rules (Versus rooms, and the lock copy) |
 
 ## How things work
 
@@ -118,21 +116,8 @@ Your Firebase settings in `js/config.js` are meant to be public; the security ru
   within a couple of seconds. A run in progress ends and is saved. You can write your own message.
   "Lock Arcade" closes only Arcade; levels still work. A brand-new site starts open,
   so click "Lock the site" once after setup if you want it closed outside class.
-  Boss battles need the site open.
-- **Boss trophies:** each student's home page shows the bosses their class has beaten in battles they joined,
-  which levels, their own damage against each boss (total, and their best single battle), and their recent battles.
-  Damage from battles the class lost still counts. Students only ever see their own damage on the shelf.
-- **Boss drawings (admin page):** each of the six bosses can use a student's drawing instead of the built-in art.
-  Click "Upload drawing" on a boss's card and upload up to 3 poses that loop (1 → 2 → 3 → 2), so the boss looks
-  animated. The paper is removed automatically; use the slider and checkboxes under the preview if it needs help.
-  The drawing is used in every battle against that boss, on the projector, and on every student's trophy shelf,
-  with "Drawn by ..." credit. "Use built-in art" switches back. Pictures are stored in Firestore (usually 50–400 KB
-  per boss, plus small copies for the trophy shelf), so no paid Firebase storage is needed.
 - **Website backgrounds:** students can buy a background for the whole site in the Hangar (the "Website" tab).
   "Game background" is the separate one used inside the games.
-- **Boss battles:** start one from the admin page (pick a topic, level, how many students, and minutes).
-  Boss health is set from those numbers. Right answers deal 10 damage (20 or 30 on a streak); wrong answers heal
-  the boss 5. Students who get at least 5 right in a won battle earn a 50 coin bonus.
 - **Coins** come from right answers in any mode and buy items in the Hangar (cosmetic only).
 - **Passwords** are stored where only your admin account can read them, so you can look them up.
   This is intentionally simple, not bank-level security.

@@ -88,13 +88,6 @@ MML.help = (function () {
         <li><b>Coins:</b> 2 for each question you get right on the first try, plus 30 for finishing.</li></ul>
         <p>Your score is your number of wrong attempts, so fewer is better. Your tier and best score show on the home page, and your teacher can see them too.
         Your place saves after every answer, so you can finish next class.</p>`],
-       ["👾", "Class Boss Battles", `
-        <p>Your teacher starts a battle, and everyone who clicks <b>Join the battle</b> fights the same boss together.</p>
-        <ul><li>A right answer deals 10 damage, or 20 to 30 on a streak.</li>
-        <li>A wrong answer heals the boss 5, so think before you click.</li>
-        <li>Beat the boss before time runs out. If you got at least 5 right, you earn a 50 coin bonus.</li></ul>
-        <p>Every battle you join goes on your <b>boss trophy</b> shelf on the home page. It shows which levels your class has beaten and how much damage you've dealt.
-        Some bosses were drawn by students!</p>`],
       ["🔒", "When the site is closed", `
         <p>Your teacher decides when Mental Math Lab is open. If you see a lock screen, check back during class.
         Your teacher can also close just the Arcade, and you can still play levels.

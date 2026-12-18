@@ -17,7 +17,7 @@ window.MML = window.MML || {};
       arcade: {}, // { lane: { grade: best, school: best }, blast: {...}, ... }
       avatar: MML.avatar.defaults(), owned: MML.avatar.freeIds(),
       settings: { sound: false, topic: "facts", level: 1 }, lastActive: null,
-      bosses: [], // boss battles this student took part in: { id, topic, level, won, dmg, at }
+      bosses: [], // old boss battles this student took part in: { id, topic, level, won, dmg, at } (boss battles were removed in Dec 2026; kept so old saves stay the same)
       // Versus record. A match counts as played when it starts, so leaving early counts as a loss.
       versus: { race: { played: 0, wins: 0 }, blast: { played: 0, wins: 0 }, lastStart: "", lastWin: "" },
     };
