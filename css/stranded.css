@@ -133,3 +133,40 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 7px; margin-right: 3
 @media (prefers-reduced-motion: reduce) {
   .st-loot-card, .st-loot-card.r3 { animation: none; }
 }
+
+/* ---------- Phase 2-3: wardrobe, workshop, ship console, garden, trophies ---------- */
+.st-wardrobe { width: min(760px, 96vw); }
+.st-ward { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.st-ward-preview { text-align: center; background: linear-gradient(180deg, #e7f6fd, #eaf7e4); border-radius: 22px; padding: 10px; }
+.st-ward-preview canvas { width: 220px; height: 300px; }
+.st-ward-opts { display: grid; gap: 14px; }
+.st-dyerow { display: grid; gap: 6px; }
+.st-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-swatch { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; background: var(--sw); box-shadow: 0 0 0 2px var(--st-line); cursor: pointer; font-size: 0.8rem; padding: 0; }
+.st-swatch.on { box-shadow: 0 0 0 3px var(--st-teal); }
+.st-swatch.locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+.st-swatch:focus-visible { outline: 3px solid var(--st-teal); outline-offset: 3px; }
+.st-tabs { margin: 10px 0 12px; }
+.st-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.st-partslot { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 14px; background: #f4f1ec; color: var(--st-soft); font-size: 0.9rem; border: 2px dashed var(--st-line); }
+.st-partslot.has { background: linear-gradient(90deg, #fff6d6, #fffdf5); border: 2px solid #ffd36b; color: var(--st-ink); font-weight: 600; }
+.st-part-ico { font-size: 1.2rem; color: #ffb52e; }
+.st-planets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.st-planets .st-planet:first-child { grid-column: 1 / -1; }
+.st-planet.locked { padding: 8px 12px; }
+.st-planet.locked strong { font-size: 0.95rem; }
+.st-planet.locked .st-note { font-size: 0.82rem; }
+.st-planet { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 18px; background: #fff; border: 2px solid var(--st-line); }
+.st-planet.locked { background: #f6f4f0; opacity: 0.8; }
+.st-planet .st-note { margin-top: 2px; }
+.st-planet-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.st-planet-acts .st-btn { padding: 9px 14px; font-size: 0.95rem; }
+.st-lock { font-size: 1.3rem; }
+.st-plots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.st-plot { display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: 18px; background: #fbf6ee; border: 2px solid #e8d8c0; }
+.st-plot .st-planet-acts { justify-content: flex-start; }
+.st-bar { height: 10px; border-radius: 6px; background: #ece4d8; overflow: hidden; }
+.st-bar span { display: block; height: 100%; background: linear-gradient(90deg, #a8c697, #7fd6a0); border-radius: 6px; }
+.st-part.locked { background: #f6f4f0; border-color: var(--st-line); opacity: 0.75; }
+#trophyList { display: grid; gap: 10px; }
+@media (max-width: 700px) { .st-ward { grid-template-columns: 1fr; } .st-plots, .st-parts, .st-planets { grid-template-columns: 1fr; } }

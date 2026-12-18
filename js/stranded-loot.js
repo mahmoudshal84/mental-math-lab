@@ -1,7 +1,7 @@
 /* Stranded: gear and loot (Phase 1)
    Guardrails (teacher, Dec 2026): loot only drops from playing. Nothing is bought, and there are no loot boxes,
    spin wheels or anything like gambling.
-   Every item is { id, slot: "melee" | "ranged" | "armor", name, rarity 0-3, power, perks: [ids] }.
+   Every item is { id, slot: "melee" | "ranged" | "armor", name, rarity 0-3, power, perks: [ids], up: workshop upgrades 0-5 }.
    Rarity: 0 Common, 1 Rare, 2 Epic, 3 Legendary. Each has its own glow color, sparkle and drop sound. */
 window.MML = window.MML || {};
 (function (MML) {
@@ -56,7 +56,7 @@ window.MML = window.MML || {};
     const rarity = Math.min(3, Math.max(0, Math.floor(it.rarity) || 0));
     return {
       id: String(it.id || newId()).slice(0, 12), slot: it.slot, name: String(it.name || NAMES[it.slot][rarity]).slice(0, 40),
-      rarity, power: Math.min(99, Math.max(1, Math.floor(it.power) || 1)),
+      rarity, power: Math.min(99, Math.max(1, Math.floor(it.power) || 1)), up: Math.min(5, Math.max(0, Math.floor(it.up) || 0)),
       perks: Array.isArray(it.perks) ? it.perks.filter((p) => PERKS[p] && PERKS[p].slot === it.slot).slice(0, 2) : [],
     };
   }
@@ -78,5 +78,7 @@ window.MML = window.MML || {};
     };
   }
 
-  MML.strandedLoot = { NAMES, PERKS, SLOTS, starter, make, clean, stats, rollRarity, BAG_MAX: 40 };
+  // "Petal Saber +2" after two workshop upgrades
+  const label = (it) => it.name + (it.up ? " +" + it.up : "");
+  MML.strandedLoot = { label, NAMES, PERKS, SLOTS, starter, make, clean, stats, rollRarity, BAG_MAX: 40 };
 })(window.MML);

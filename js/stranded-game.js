@@ -42,7 +42,7 @@ window.MML = window.MML || {};
     for (const b of Wd.bushes) b.berries = 1;
     Wd.beacon.lit = false;
     const P = {
-      x: Wd.start.x, y: Wd.start.y, dir: "right", fx: 1, fy: 0, mx: 0, my: 0, moving: false, walk: 0,
+      x: Wd.start.x, y: Wd.start.y, dir: "right", face: "right", fx: 1, fy: 0, mx: 0, my: 0, moving: false, walk: 0,
       hp: st.maxHp, hurtT: 0, flashT: 0, downT: 0,
       dodgeT: 0, dodgeCd: 0, dvx: 0, dvy: 0,
       swingCd: 0, combo: 0, comboT: 0, swingT: 0, swingAng: 0, swingArc: 0,
@@ -52,7 +52,7 @@ window.MML = window.MML || {};
     let enemies = [], bolts = [], orbs = [], wells = [], rings = [], pickups = [], parts = [], texts = [], portals = [], teles = [];
     let boss = null, pedestal = null, shipLand = null, coreTaken = false, missionDone = false;
     let respawn = { x: Wd.start.x, y: Wd.start.y };
-    const stats = { kills: 0, downs: 0, loot: [], mathRight: 0, mathWrong: 0, crates: 0 };
+    const stats = { kills: 0, downs: 0, loot: [], treasures: [], mathRight: 0, mathWrong: 0, crates: 0 };
     let banner = null, objective = "", prompt = null, tutorial = 0, tutorialT = 0;
     let mathOpen = false;
 
@@ -109,6 +109,7 @@ window.MML = window.MML || {};
     function faceToward(dx, dy) {
       const l = Math.hypot(dx, dy) || 1; P.fx = dx / l; P.fy = dy / l;
       P.dir = Math.abs(P.fx) > Math.abs(P.fy) ? (P.fx > 0 ? "right" : "left") : (P.fy > 0 ? "down" : "up");
+      P.face = A.faceOf(P.fx, P.fy);
     }
     function nearestEnemy(maxD, cone, fx = P.fx, fy = P.fy) {
       let best = null, bd = maxD;
@@ -188,6 +189,7 @@ window.MML = window.MML || {};
       burst(e.x, e.y - 12, 16, ["#ffffff", "#ffe08a", "#c9f2d9", "#ffd1e0", "#cdb6ec"], 200, 0.7, 4);
       const def = ENEMY[e.type];
       if (Math.random() < def.loot) dropItem(e.x, e.y, L.make({ level: 1 }));
+      else if (Math.random() < 0.05 && opts.rollTreasure) dropTreasure(e.x, e.y, opts.rollTreasure({ kinds: ["seed"] }));
       else if (P.hp < st.maxHp && Math.random() < def.berry * (opts.difficulty === "explorer" ? 1.6 : 1)) dropBerry(e.x, e.y);
     }
     function updateEnemy(e, dt) {
@@ -373,6 +375,7 @@ window.MML = window.MML || {};
       dropItem(b.x - 60, b.y + 10, L.make({ level: 1, minRarity: 2 }));
       dropItem(b.x + 60, b.y + 10, L.make({ level: 1, minRarity: 1 }));
       dropBerry(b.x, b.y + 50);
+      if (opts.rollTreasure) { dropTreasure(b.x - 110, b.y + 40, opts.rollTreasure({ kinds: ["dye"], minRarity: 1 })); dropTreasure(b.x + 110, b.y + 40, opts.rollTreasure({ kinds: ["decor"], minRarity: 1 })); }
       Wd.gates.find((g) => g.id === "g4").open = true;
       say("Tinkerbolt is beaten! It drops your Star Core.", 3.5, "good");
     }
@@ -476,10 +479,10 @@ window.MML = window.MML || {};
       let ux = P.fx, uy = P.fy;
       const tgt = aimTarget();
       if (tgt) {
-        const tx = tgt.x - P.x, ty = aimY(tgt) - (P.y - 26), l = Math.hypot(tx, ty) || 1; ux = tx / l; uy = ty / l;
+        const tx = tgt.x - P.x, ty = aimY(tgt) - (P.y - 34), l = Math.hypot(tx, ty) || 1; ux = tx / l; uy = ty / l;
         if (!P.moving) faceToward(tx, ty);
       }
-      const mk = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); const vx = ux * c - uy * s, vy = ux * s + uy * c; bolts.push({ x: P.x + vx * 20, y: P.y - 26 + vy * 20, vx: vx * 640, vy: vy * 640, r: 6, t: 0, life: 0.95, hit: [], tgt }); };
+      const mk = (ax) => { const c = Math.cos(ax), s = Math.sin(ax); const vx = ux * c - uy * s, vy = ux * s + uy * c; bolts.push({ x: P.x + vx * 20, y: P.y - 34 + vy * 20, vx: vx * 640, vy: vy * 640, r: 6, t: 0, life: 0.95, hit: [], tgt }); };
       if (st.twin) { mk(-0.08); mk(0.08); } else mk(0);
       S.sfx("shoot");
     }
@@ -511,6 +514,8 @@ window.MML = window.MML || {};
     }
     function dropBerry(x, y) { pickups.push({ kind: "berry", x, y, t: 0, vy: -120, z: 0 }); }
     function dropItem(x, y, item) { pickups.push({ kind: "item", item, x, y, t: 0, vy: -220, z: 0 }); S.sfx("loot" + item.rarity); }
+    // dyes, decorations and seeds (picked by the page, which knows what the student already has)
+    function dropTreasure(x, y, tr) { if (!tr) return; pickups.push({ kind: "treasure", tr, x, y, t: 0, vy: -220, z: 0 }); S.sfx("loot" + tr.rarity); }
     function interactTarget() {
       if (shipLand && shipLand.landed && Math.hypot(P.x - shipLand.x, P.y - (shipLand.y + 40)) < 170) return { kind: "ship", label: "Fly home" };
       if (pedestal && boss && boss.shield && Math.hypot(P.x - pedestal.x, P.y - pedestal.y) < 80) return { kind: "lock", label: "Open the shield lock" };
@@ -524,7 +529,8 @@ window.MML = window.MML || {};
       if (it.kind === "crate") {
         it.c.open = true; stats.crates++; S.sfx("crate");
         burst(it.c.x, it.c.y - 20, 12, ["#f1dcbc", "#ffffff", "#5ff0e0"], 160, 0.5, 4);
-        dropItem(it.c.x, it.c.y + 20, L.make({ level: 1, minRarity: Math.random() < 0.5 ? 1 : 0 }));
+        const tr = Math.random() < 0.45 && opts.rollTreasure ? opts.rollTreasure({}) : null;
+        if (tr) dropTreasure(it.c.x, it.c.y + 20, tr); else dropItem(it.c.x, it.c.y + 20, L.make({ level: 1, minRarity: Math.random() < 0.5 ? 1 : 0 }));
       } else if (it.kind === "beacon") {
         Wd.beacon.lit = true; respawn = { x: Wd.beacon.x - 70, y: Wd.beacon.y + 60 };
         S.sfx("beacon"); burst(Wd.beacon.x, Wd.beacon.y - 88, 30, ["#ffe08a", "#ffffff", "#5ff0e0"], 220, 0.9, 4);
@@ -562,7 +568,7 @@ window.MML = window.MML || {};
       if (hooks.onComplete) hooks.onComplete(summary());
     }
     function summary() {
-      return { time: Math.round(time), kills: stats.kills, downs: stats.downs, loot: stats.loot.slice(), mathRight: stats.mathRight, mathWrong: stats.mathWrong, crates: stats.crates, difficulty: opts.difficulty };
+      return { time: Math.round(time), kills: stats.kills, downs: stats.downs, loot: stats.loot.slice(), treasures: stats.treasures.slice(), mathRight: stats.mathRight, mathWrong: stats.mathWrong, crates: stats.crates, difficulty: opts.difficulty };
     }
     // What gets saved at a checkpoint (and on "Save and quit")
     function snapshot(cp) {
@@ -594,6 +600,10 @@ window.MML = window.MML || {};
             stats.loot.push(p.item);
             burst(P.x, P.y - 30, 12 + p.item.rarity * 8, [A.RARITY[p.item.rarity].color, "#ffffff"], 140, 0.6, 3);
             if (hooks.onLoot) hooks.onLoot(p.item);
+          } else if (p.kind === "treasure") {
+            stats.treasures.push(p.tr);
+            burst(P.x, P.y - 30, 12 + p.tr.rarity * 8, [A.RARITY[p.tr.rarity].color, "#ffffff"], 140, 0.6, 3);
+            if (hooks.onTreasure) hooks.onTreasure(p.tr);
           } else if (p.kind === "core") {
             coreTaken = true; S.sfx("part");
             burst(P.x, P.y - 40, 50, ["#ffe08a", "#ffffff", "#ffd1e0"], 260, 1.2, 5, 1);
@@ -725,6 +735,12 @@ window.MML = window.MML || {};
       else if (slot === "ranged") { A.rr(g, -10, -6, 18, 9, 4); A.fillStroke(g, "#f3e6d2"); A.rr(g, -6, 1, 5, 8, 2); A.fillStroke(g, "#f3e6d2"); g.fillStyle = col; g.fillRect(-4, -4, 9, 3); A.ell(g, 9, -1.5, 2.5, 2.5); g.fillStyle = C.teal; g.fill(); }
       else { g.beginPath(); g.moveTo(-10, -10); g.lineTo(10, -10); g.lineTo(9, 6); g.quadraticCurveTo(0, 13, -9, 6); g.closePath(); A.fillStroke(g, "#fbead6"); g.fillStyle = col; g.fillRect(-9, -3, 18, 4); }
     }
+    function drawTreasureIcon(g, tr) {
+      g.lineWidth = 1.4; g.strokeStyle = C.line;
+      if (tr.type === "dye") { g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(10, 0, 8, 5); g.arc(0, 5, 8, 0, Math.PI); g.quadraticCurveTo(-10, 0, 0, -12); g.closePath(); A.fillStroke(g, tr.color || "#cdb6ec"); g.fillStyle = "rgba(255,255,255,0.6)"; A.ell(g, -3, 2, 2, 3); g.fill(); }
+      else if (tr.type === "decor") { A.rr(g, -9, -6, 18, 14, 3); A.fillStroke(g, "#ffd6e0"); g.fillStyle = C.mint; g.fillRect(-2, -6, 4, 14); A.rr(g, -11, -10, 22, 6, 2); A.fillStroke(g, "#ffe8ef", 1.2); }
+      else { g.beginPath(); g.moveTo(-8, -6); g.quadraticCurveTo(-10, 8, 0, 9); g.quadraticCurveTo(10, 8, 8, -6); g.closePath(); A.fillStroke(g, "#e8c99f"); g.strokeStyle = C.line; g.beginPath(); g.moveTo(-6, -7); g.lineTo(6, -7); g.stroke(); g.fillStyle = tr.color || "#ffd36b"; A.ell(g, 0, 1, 3, 3); g.fill(); }
+    }
     function drawPickup(p) {
       const bob = Math.sin(p.t * 4) * 2, y = p.y - p.z - 12 + bob;
       drawShadow(p.x, p.y, 10, 4, 0.18);
@@ -736,13 +752,16 @@ window.MML = window.MML || {};
         ctx.fillStyle = "rgba(255,240,200,0.5)"; ctx.fillRect(p.x - 3, y - 200, 6, 190);
         return;
       }
-      const R = A.RARITY[p.item.rarity];
+      const rarity = p.kind === "treasure" ? p.tr.rarity : p.item.rarity;
+      const R = A.RARITY[rarity];
       // a beam of light so loot is easy to spot; taller for rarer loot
-      const beamH = [36, 70, 110, 170][p.item.rarity];
-      ctx.drawImage(glowSprite("beam" + p.item.rarity, R.glow), p.x - 7, y - beamH, 14, beamH);
-      ctx.drawImage(glowSprite("dot" + p.item.rarity, R.glow, true), p.x - 24, y - 24, 48, 48);
-      ctx.save(); ctx.translate(p.x, y); drawItemIcon(ctx, p.item.slot, p.item.rarity); ctx.restore();
-      if (p.item.rarity >= 2 && Math.random() < 0.25 + p.item.rarity * 0.1 && parts.length < 240) parts.push({ x: p.x + rnd(-14, 14), y: y + rnd(-14, 8), vx: 0, vy: -30, t: 0, life: 0.6, size: 2.5, c: p.item.rarity === 3 ? "#ffe08a" : "#ffffff", star: true });
+      const beamH = [36, 70, 110, 170][rarity];
+      ctx.drawImage(glowSprite("beam" + rarity, R.glow), p.x - 7, y - beamH, 14, beamH);
+      ctx.drawImage(glowSprite("dot" + rarity, R.glow, true), p.x - 24, y - 24, 48, 48);
+      ctx.save(); ctx.translate(p.x, y);
+      if (p.kind === "treasure") drawTreasureIcon(ctx, p.tr); else drawItemIcon(ctx, p.item.slot, p.item.rarity);
+      ctx.restore();
+      if (rarity >= 2 && Math.random() < 0.25 + rarity * 0.1 && parts.length < 240) parts.push({ x: p.x + rnd(-14, 14), y: y + rnd(-14, 8), vx: 0, vy: -30, t: 0, life: 0.6, size: 2.5, c: rarity === 3 ? "#ffe08a" : "#ffffff", star: true });
     }
     // Soft glows made once and reused (making gradients every frame is slow on Chromebooks)
     const glows = {};
@@ -817,21 +836,21 @@ window.MML = window.MML || {};
       if (P.downT > 0) {
         // knocked out: a little sit-down with stars, then a soft sparkle back at the last safe spot
         drawShadow(P.x, P.y, 18, 6);
-        ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.fx >= 0 ? 1.2 : -1.2); ctx.globalAlpha = Math.min(1, P.downT);
-        ctx.drawImage(A.explorerSprite(opts.look, "down", 8, false), -32, -78, 64, 84); ctx.restore();
+        ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(P.fx >= 0 ? 1.2 : -1.2);
+        A.drawExplorerAt(ctx, 0, 0, { look: opts.look, colors: opts.colors, face: "down", alpha: Math.min(1, P.downT) }); ctx.restore();
         ctx.fillStyle = "#ffd36b"; for (let i = 0; i < 3; i++) { const a = time * 5 + i * TAU / 3; A.star(ctx, P.x + Math.cos(a) * 16, P.y - 46 + Math.sin(a) * 5, 5, 2.2, 5); ctx.fill(); }
         return;
       }
       drawShadow(P.x, P.y, 16, 5.5);
       const blink = P.hurtT > 0 && P.flashT <= 0 && Math.floor(time * 20) % 2 === 0;
-      const frame = P.moving ? Math.floor(P.walk * 8) % 8 : 8 + (Math.floor(time * 1.5) % 2);
+      A.drawExplorerAt(ctx, P.x, P.y, {
+        look: opts.look, colors: opts.colors, face: P.face, t: time, walk: P.walk, moving: P.moving && P.dodgeT <= 0,
+        flash: P.flashT > 0, alpha: blink ? 0.45 : 1, squash: P.dodgeT > 0 ? 0.18 * P.dodgeT / 0.28 : 0,
+        lean: P.swingT > 0 ? 0.12 : P.shotT > 0.08 ? 0.05 : 0,
+      });
       ctx.save(); ctx.translate(P.x, P.y);
-      if (P.dodgeT > 0) { const k = P.dodgeT / 0.28; ctx.scale(1 + 0.15 * k, 1 - 0.18 * k); }
-      ctx.globalAlpha = blink ? 0.45 : 1;
-      ctx.drawImage(A.explorerSprite(opts.look, P.dir, frame, P.flashT > 0), -32, -78, 64, 84);
-      ctx.globalAlpha = 1;
       // blaster flash in the hand
-      if (P.shotT > 0.08) { ctx.fillStyle = "rgba(190,255,248,0.9)"; A.ell(ctx, P.fx * 22, -28 + P.fy * 12, 6, 6); ctx.fill(); }
+      if (P.shotT > 0.08) { ctx.fillStyle = "rgba(190,255,248,0.9)"; A.ell(ctx, P.fx * 22, -34 + P.fy * 12, 6, 6); ctx.fill(); }
       ctx.restore();
       // sword swing: a soft glowing arc
       if (P.swingT > 0) {
@@ -843,13 +862,14 @@ window.MML = window.MML || {};
         ctx.restore();
       }
     }
+    // the ship that comes to pick you up has the Star Core back in it
+    const landParts = () => Array.from(new Set([...(opts.parts || []), "core"]));
     function drawShipFlying() {
       // The ship flies in, wobbles and lands (it only appears in transitions and at the end)
       const s = shipLand, k = Math.min(1, s.t / 2.6), ease = 1 - Math.pow(1 - k, 3);
       const x = s.x + (1 - ease) * 700, h = (1 - ease) * 520 + Math.sin(s.t * 6) * (1 - ease) * 10;
       drawShadow(x, s.y, 110 * (0.4 + ease * 0.6), 24 * (0.4 + ease * 0.6), 0.25 * ease);
-      const p = A.props.ship;
-      ctx.drawImage(p.c, x - p.ox, s.y - h - p.oy);
+      ctx.save(); ctx.translate(x, s.y - h); A.drawShip(ctx, landParts(), time); ctx.restore();
       if (!s.landed) for (let i = 0; i < 2; i++) parts.push({ x: x + rnd(-40, 40), y: s.y - h - 10, vx: rnd(-20, 20), vy: 60, t: 0, life: 0.5, size: 5, c: "#ffffff" });
     }
     function draw() {
@@ -929,7 +949,8 @@ window.MML = window.MML || {};
           if (!A.props[kind]) continue;
           let dx = 0;
           if (o.shakeT > 0) { o.shakeT -= 1 / 60; dx = Math.sin(time * 50) * 2; }
-          drawProp(kind, o.x + dx, o.y, camX, camY);
+          if (kind === "ship") { ctx.save(); ctx.translate(o.x, o.y); A.drawShip(ctx, opts.parts || [], time); ctx.restore(); } // shows the student's repairs
+          else drawProp(kind, o.x + dx, o.y, camX, camY);
           if (o.kind === "beacon") {
             const lit = o.lit, gl = lit ? 0.75 + Math.sin(time * 3) * 0.2 : 0.25;
             const gr = ctx.createRadialGradient(o.x, o.y - 88, 2, o.x, o.y - 88, lit ? 60 : 22);
@@ -941,7 +962,7 @@ window.MML = window.MML || {};
         else if (it.k === "boss") drawBoss();
         else if (it.k === "pickup") drawPickup(o);
         else if (it.k === "pedestal") { drawProp("pedestal", o.x, o.y, camX, camY); ctx.fillStyle = `rgba(95,240,224,${0.5 + Math.sin(o.t * 6) * 0.3})`; A.star(ctx, o.x, o.y - 62 - Math.sin(o.t * 3) * 4, 8, 3.5, 4); ctx.fill(); }
-        else if (it.k === "ship") { if (o.landed) drawProp("ship", o.x, o.y, camX, camY); else drawShipFlying(); }
+        else if (it.k === "ship") { if (o.landed) { ctx.save(); ctx.translate(o.x, o.y); A.drawShip(ctx, landParts(), time); ctx.restore(); } else drawShipFlying(); }
         else drawPlayer();
       }
       // shots

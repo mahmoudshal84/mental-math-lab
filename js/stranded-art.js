@@ -390,9 +390,176 @@ window.MML = window.MML || {};
     g.globalAlpha = 1;
   }
 
+  /* =====================================================================
+     The ship, showing which parts are repaired (Phase 3). Drawn with its feet at (0, 0), like the "ship" prop.
+     parts: list of ship part ids ("core", "wings", "heater", "fins", "sail", "prism").
+     ===================================================================== */
+  function drawShip(g, parts, t = 0) {
+    const has = (id) => parts.includes(id);
+    if (has("sail")) { // petal sail on a little mast behind the dome
+      g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(30, -100); g.lineTo(30, -170); g.stroke();
+      g.beginPath(); g.moveTo(32, -168); g.quadraticCurveTo(80, -150, 34, -110); g.closePath(); fillStroke(g, C.pinkLight, 1.6);
+    }
+    if (has("wings")) for (const sd of [-1, 1]) { // fluffy cloud wings
+      for (const [dx, dy, r] of [[95, -70, 22], [118, -58, 18], [110, -86, 16]]) { ell(g, sd * dx, dy, r, r * 0.8); fillStroke(g, "#ffffff", 1.4); }
+    }
+    props.ship.draw(g); // drawn as shapes (not a picture), so it stays sharp at any size
+    if (has("fins")) for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * 70, -20); g.quadraticCurveTo(sd * 105, -10, sd * 98, 8); g.lineTo(sd * 72, -6); g.closePath(); fillStroke(g, "#9fdcf0", 1.5); }
+    if (has("heater")) { A_rr(g, 44, -112, 14, 20, 4); fillStroke(g, "#f3c7a6", 1.4); g.fillStyle = "rgba(255,200,150,0.6)"; ell(g, 51, -116, 6, 3); g.fill(); }
+    if (has("prism")) { g.beginPath(); g.moveTo(0, -150); g.lineTo(12, -128); g.lineTo(0, -116); g.lineTo(-12, -128); g.closePath(); fillStroke(g, "#cfe9ff", 1.4); g.fillStyle = "rgba(255,180,220,0.5)"; g.fill(); }
+    if (has("core")) {
+      // the Star Core glows inside the dome
+      const pulse = 0.65 + Math.sin(t * 3) * 0.2;
+      g.fillStyle = `rgba(255,214,110,${pulse * 0.55})`; ell(g, -10, -86, 30, 18); g.fill();
+      g.fillStyle = `rgba(255,200,70,${pulse})`; star(g, -10, -86, 10, 4.5, 5); g.fill();
+    } else {
+      // still broken: a dim dome, a loose panel and a puff of smoke (nothing scary)
+      g.fillStyle = "rgba(120,130,140,0.18)"; ell(g, -10, -86, 46, 30); g.fill();
+      g.fillStyle = "#c9b8a3"; g.save(); g.translate(64, -30); g.rotate(0.6); rr(g, -12, -4, 24, 8, 3); g.fill(); g.restore();
+      for (let i = 0; i < 4; i++) { const k = ((t * 0.5 + i / 4) % 1); g.fillStyle = `rgba(255,255,255,${0.55 * (1 - k)})`; ell(g, 60 + k * 20, -60 - k * 90, 10 + k * 14, 9 + k * 12); g.fill(); }
+    }
+  }
+  const A_rr = (g, x, y, w, h, r) => rr(g, x, y, w, h, r);
+
+  /* =====================================================================
+     Explorers from the AI character sheets (Phase 2). Four views: 0 front, 1 three-quarter (facing right),
+     2 side (facing right), 3 back. Left-facing views are mirrored. Animated by code (step bounce, sway, squash),
+     because AI art can't make matching walk frames. Until the pictures load, the code-drawn explorers are used.
+     Colors can change for the character creator: each pixel is sorted once into "head" (the girl's hijab and niqab,
+     the boy's mask: the bluer green), "outfit" (the mint parts: the more yellow green) or "glow" (bracelet lights),
+     using hue (mint peaks near 96°, the hijab/mask green near 120°). The outfit itself never changes, only colors.
+     ===================================================================== */
+  const SHEETS = { girl: { src: "img/stranded/girl.webp?v=1", cw: 70, ch: 184, footY: 178 }, boy: { src: "img/stranded/boy.webp?v=1", cw: 73, ch: 184, footY: 178 } };
+  const BASE = { 1: "#778c78", 2: "#a8c697", 3: "#5ff0e0" };
+  const sheetViews = {};   // look → [{ c (canvas), data (ImageData), cls (Uint8Array), hsl (Float32Array) }]
+  let sheetsReady = false, sheetsPromise = null;
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function rgbHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let h = 0, s = 0;
+    if (d > 1e-6) {
+      s = d / (1 - Math.abs(2 * l - 1));
+      h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return [h, s, l];
+  }
+  function hslRgb(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+  function loadExplorers() {
+    if (sheetsPromise) return sheetsPromise;
+    sheetsPromise = Promise.all(Object.entries(SHEETS).map(([look, m]) => new Promise((res) => {
+      const img = new Image();
+      img.onload = () => {
+        const list = [];
+        for (let v = 0; v < 4; v++) {
+          const c = canvas(m.cw, m.ch), g = c.getContext("2d");
+          g.drawImage(img, v * m.cw, 0, m.cw, m.ch, 0, 0, m.cw, m.ch);
+          let data = null;
+          try { data = g.getImageData(0, 0, m.cw, m.ch); } catch (e) { }
+          const n = m.cw * m.ch, cls = new Uint8Array(n), hsl = new Float32Array(n * 3);
+          // where the figure starts and ends (for the "where on the body" rules below)
+          let top = m.ch, bot = 0;
+          if (data) for (let i = 0; i < n; i++) if (data.data[i * 4 + 3] > 16) { const y = (i / m.cw) | 0; if (y < top) top = y; if (y > bot) bot = y; }
+          const fh = Math.max(1, bot - top);
+          if (data) for (let i = 0; i < n; i++) {
+            const r = data.data[i * 4], gg = data.data[i * 4 + 1], b = data.data[i * 4 + 2], a = data.data[i * 4 + 3];
+            if (a < 16) continue;
+            const [h, sat, l] = rgbHsl(r, gg, b), mx = Math.max(r, gg, b) / 255, sv = mx ? (mx - Math.min(r, gg, b) / 255) / mx : 0;
+            hsl[i * 3] = h; hsl[i * 3 + 1] = sat; hsl[i * 3 + 2] = l;
+            if (sv > 0.33 && mx > 0.68 && h >= 150 && h <= 200) cls[i] = 3;
+            else if (sv > 0.07 && h >= 60 && h < 175) {
+              // Bluer green is the hijab/niqab or mask, but only where those are on the body: the girl's hijab stays above
+              // about 60% of her height; the boy's mask is in the top 30% (and not his dark hood shadows; never on his back).
+              // Bluish shadows anywhere else belong to the outfit.
+              const yf = ((i / m.cw | 0) - top) / fh;
+              const head = h >= 111 && (look === "girl" ? yf < 0.62 : v !== 3 && yf < 0.31 && l > 0.33);
+              cls[i] = head ? 1 : 2;
+            }
+          }
+          list.push({ c, data, cls, hsl, w: m.cw, h: m.ch });
+        }
+        sheetViews[look] = list; res(true);
+      };
+      img.onerror = () => res(false);
+      img.src = m.src;
+    }))).then((ok) => { sheetsReady = ok.every(Boolean); return sheetsReady; });
+    return sheetsPromise;
+  }
+  const aiCache = new Map();
+  // colors = { head, outfit, glow } as "#rrggbb" (missing = the default colors)
+  function explorerAI(look, view, colors, flash) {
+    const V = sheetViews[look] && sheetViews[look][view];
+    if (!V) return null;
+    const col = { 1: (colors && colors.head) || BASE[1], 2: (colors && colors.outfit) || BASE[2], 3: (colors && colors.glow) || BASE[3] };
+    const key = look + view + col[1] + col[2] + col[3] + (flash ? "f" : "");
+    let c = aiCache.get(key);
+    if (c) return c;
+    const same = col[1] === BASE[1] && col[2] === BASE[2] && col[3] === BASE[3];
+    c = canvas(V.w, V.h);
+    const g = c.getContext("2d");
+    if (same || !V.data) g.drawImage(V.c, 0, 0);
+    else {
+      const out = g.createImageData(V.w, V.h), src = V.data.data, dst = out.data;
+      const tg = {}, bs = {};
+      for (const k of [1, 2, 3]) { tg[k] = rgbHsl(...hexRgb(col[k])); bs[k] = rgbHsl(...hexRgb(BASE[k])); }
+      for (let i = 0; i < V.w * V.h; i++) {
+        const k = V.cls[i], o = i * 4;
+        if (!k || col[k] === BASE[k]) { dst[o] = src[o]; dst[o + 1] = src[o + 1]; dst[o + 2] = src[o + 2]; dst[o + 3] = src[o + 3]; continue; }
+        const T = tg[k], Bs = bs[k];
+        const s = Math.min(1, T[1] * (V.hsl[i * 3 + 1] / Math.max(0.05, Bs[1])));
+        const l = Math.max(0, Math.min(1, V.hsl[i * 3 + 2] + (T[2] - Bs[2])));
+        const [r, gg, b] = hslRgb(T[0], s, l);
+        dst[o] = r; dst[o + 1] = gg; dst[o + 2] = b; dst[o + 3] = src[o + 3];
+      }
+      g.putImageData(out, 0, 0);
+    }
+    if (flash) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(255,255,255,0.8)"; g.fillRect(0, 0, V.w, V.h); }
+    if (aiCache.size > 160) aiCache.delete(aiCache.keys().next().value);
+    aiCache.set(key, c);
+    return c;
+  }
+  // face: "down", "dr", "right", "ur", "up", "ul", "left", "dl"
+  const FACE_VIEW = { down: [0, 1], dr: [1, 1], right: [2, 1], ur: [3, 1], up: [3, 1], ul: [3, -1], left: [2, -1], dl: [1, -1] };
+  const AI_SCALE = 0.48; // world units per sprite pixel: about 85 units tall
+  /* Draw an explorer standing at (x, y) (the feet). o = { look, colors, face, t (seconds), walk (steps), moving, lean, flash, alpha, squash, size } */
+  function drawExplorerAt(ctx, x, y, o) {
+    const face = o.face || "down";
+    const fv = FACE_VIEW[face] || FACE_VIEW.down;
+    if (!sheetsReady) {
+      const dir = face === "dr" || face === "dl" ? "down" : face === "ur" || face === "ul" ? "up" : face;
+      const frame = o.moving ? Math.floor((o.walk || 0) * 8) % 8 : 8 + (Math.floor((o.t || 0) * 1.5) % 2);
+      ctx.save(); ctx.translate(x, y); if (o.alpha != null) ctx.globalAlpha = o.alpha;
+      if (o.squash) ctx.scale(1 + o.squash * 0.8, 1 - o.squash);
+      ctx.drawImage(explorerSprite(o.look, dir, frame, !!o.flash), -32, -78, 64, 84); ctx.restore();
+      return;
+    }
+    const img = explorerAI(o.look, fv[0], o.colors, !!o.flash), m = SHEETS[o.look];
+    const k = AI_SCALE * (o.size || 1), ph = (o.walk || 0) * TAU;
+    let bob = 0, tilt = 0, sx = 1, sy = 1;
+    if (o.moving) { bob = -Math.abs(Math.sin(ph)) * 3.4; tilt = Math.sin(ph) * 0.05; sy = 1 + Math.cos(ph * 2) * 0.025; sx = 1 - Math.cos(ph * 2) * 0.015; }
+    else { sy = 1 + Math.sin((o.t || 0) * 2.4) * 0.012; }
+    if (o.lean) tilt += o.lean * fv[1];
+    if (o.squash) { sx *= 1 + o.squash * 0.8; sy *= 1 - o.squash; }
+    ctx.save(); ctx.translate(x, y + bob); ctx.rotate(tilt); ctx.scale(sx * fv[1], sy);
+    if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    ctx.drawImage(img, -m.cw / 2 * k, -m.footY * k, m.cw * k, m.ch * k);
+    ctx.restore();
+  }
+  // 8-way facing from a direction
+  function faceOf(dx, dy) {
+    const a = Math.atan2(dy, dx), i = (Math.round(a / (Math.PI / 4)) + 8) % 8;
+    return ["right", "dr", "down", "dl", "left", "ul", "up", "ur"][i];
+  }
+
   MML.strandedArt = {
     C, RARITY, TAU, canvas, ell, rr, star, rng, fillStroke, cloudPuff, puff,
     explorerSprite, drawExplorer, drawBloblet, drawBuzzbot, drawRollbot, drawPuffcap, drawTinkerbolt,
-    props, propAt, init() { if (!props.ship) makeProps(); },
+    props, propAt, init() { if (!props.ship) makeProps(); loadExplorers(); },
+    loadExplorers, explorersReady: () => sheetsReady, explorerAI, drawExplorerAt, faceOf, hexRgb, drawShip,
   };
 })(window.MML);
