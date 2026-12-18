@@ -4,7 +4,8 @@
    When the teacher turns on "MAP Practice only", every page except MAP Practice (map: true) is covered.
    When the teacher locks just MAP Practice (mapOpen: false, Dec 2026), only the MAP Practice page is covered.
    The teacher is never locked out.
-   Use: MML.siteLock.start(user, { arcade: true/false, versus: true/false, map: true/false, onLock(kind), onSettings(s) })
+   Use: MML.siteLock.start(user, { arcade: true/false, versus: true/false, map: true/false, story: true/false, onLock(kind), onSettings(s) })
+   story: true = the Stranded page, covered when the teacher locks Stranded (storyOpen: false, Dec 2026).
    MML.siteLock.blocked() returns the kind of lock covering this page (or null), so pages can refuse to start things.
    Dec 2026: the lock screen defends itself. While it's up, the rest of the page can't be clicked (inert), and if
    someone deletes or hides it with browser tools it comes right back; if that keeps failing, the page reloads.
@@ -20,9 +21,10 @@ MML.siteLock = {
     if (MML.invites) MML.invites.start(user); // Versus invites pop up on pages that load js/invites.js
     const closedText = { site: "", arcade: "Your teacher has closed Arcade for now. You can still play levels.", versus: "Your teacher has closed Versus for now. You can still play levels.",
       map: "Your teacher has opened just MAP Practice for now. Everything else will be back later.",
-      mapClosed: "Your teacher has closed MAP Practice for now. You can still play the games." };
+      mapClosed: "Your teacher has closed MAP Practice for now. You can still play the games.",
+      story: "Your teacher has closed Stranded for now. Your adventure is saved. You can still play the other games." };
     const titles = { site: "Mental Math Lab is closed right now", arcade: "Arcade is closed right now", versus: "Versus is closed right now", map: "Only MAP Practice is open right now",
-      mapClosed: "MAP Practice is closed right now" };
+      mapClosed: "MAP Practice is closed right now", story: "Stranded is closed right now" };
     let box = null, shownKind = null, watcher = null, timer = null, tries = 0;
     MML.siteLock.blocked = () => shownKind;
     // Keep the lock screen up while the page is locked
@@ -103,7 +105,7 @@ MML.siteLock = {
       if (hooks.onSettings) hooks.onSettings(s);
       const gradeLocked = (s.lockedGrades || []).includes(+user.profile.grade); // the teacher locked just this student's grade
       const kind = !s.open || gradeLocked ? "site" : s.mapOnly && !hooks.map ? "map" : hooks.map && s.mapOpen === false ? "mapClosed"
-        : hooks.arcade && !s.arcadeOpen ? "arcade" : hooks.versus && !s.versusOpen ? "versus" : null;
+        : hooks.arcade && !s.arcadeOpen ? "arcade" : hooks.versus && !s.versusOpen ? "versus" : hooks.story && s.storyOpen === false ? "story" : null;
       if (kind) { if (kind !== shownKind) show(kind, s); else box.querySelector("#lockMsg").textContent = kind === "site" ? s.message || "Your teacher will open it during class. Check back then!" : box.querySelector("#lockMsg").textContent; }
       else hide();
     }).catch(() => { });

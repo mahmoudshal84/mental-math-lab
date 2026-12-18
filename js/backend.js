@@ -65,8 +65,10 @@ window.MML = window.MML || {};
   let F = null;
   // Site settings: is the site open, is Arcade open, and the message students see when it's closed
   // mapOnly: the teacher locked everything except MAP Practice. mapOpen: false = the teacher locked just MAP Practice (Dec 2026)
+  // storyOpen: false = the teacher locked Stranded (stranded.html)
   const normSettings = (d) => ({ open: !d || d.open !== false, arcadeOpen: !d || d.arcadeOpen !== false, versusOpen: !d || d.versusOpen !== false, message: (d && d.message) || "",
     mapOnly: !!d && d.mapOnly === true, mapOpen: !d || d.mapOpen !== false,
+    storyOpen: !d || d.storyOpen !== false, // Stranded (Dec 2026); missing = open
     lockedGrades: d && Array.isArray(d.lockedGrades) ? [6, 7, 8].filter((g) => d.lockedGrades.map(Number).includes(g)) : [] });
 
   // Answer Check: a lesson label and a fixed number of answers (text, "" = not posted yet).

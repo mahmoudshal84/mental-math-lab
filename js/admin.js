@@ -448,6 +448,18 @@
         $("mapLockBtn").className = "btn " + (s.mapOpen !== false ? "btn-danger" : "btn-primary");
         $("mapLockBtn").disabled = false;
       }
+      if (!$("storyBtn") && $("mapLockItem")) { // old cached admin.html: add the Stranded card
+        const d = document.createElement("div"); d.className = "access-item"; d.id = "storyItem";
+        d.innerHTML = `<p class="access-state" id="storyState">Checking…</p><p class="note">Closes Stranded, the adventure game (stranded.html). Students' adventures are saved at their last checkpoint.</p><button class="btn" id="storyBtn" type="button">…</button>`;
+        $("mapLockItem").after(d);
+        $("storyBtn").onclick = (e) => s && set({ storyOpen: s.storyOpen === false }, e.currentTarget);
+      }
+      if ($("storyBtn")) {
+        $("storyState").innerHTML = s.storyOpen !== false ? "Stranded: <b class='open'>Open</b>" : "Stranded: <b class='shut'>🔒 Locked</b>";
+        $("storyBtn").textContent = s.storyOpen !== false ? "Lock Stranded" : "Open Stranded";
+        $("storyBtn").className = "btn " + (s.storyOpen !== false ? "btn-danger" : "btn-primary");
+        $("storyBtn").disabled = false;
+      }
       $("siteBtn").textContent = s.open ? "Lock the whole site" : "Open the site";
       $("arcBtn").textContent = s.arcadeOpen ? "Lock Arcade" : "Open Arcade";
       $("siteBtn").className = "btn " + (s.open ? "btn-danger" : "btn-primary");
@@ -473,6 +485,7 @@
     }));
     $("arcBtn").onclick = (e) => s && set({ arcadeOpen: !s.arcadeOpen }, e.currentTarget);
     $("vsBtn").onclick = (e) => s && set({ versusOpen: !s.versusOpen }, e.currentTarget);
+    if ($("storyBtn")) $("storyBtn").onclick = (e) => s && set({ storyOpen: s.storyOpen === false }, e.currentTarget);
     // "MAP only" and "Lock MAP Practice" can't both be on (students would have nowhere to go), so each turns the other off
     $("mapBtn").onclick = (e) => s && set(s.mapOnly ? { mapOnly: false } : { mapOnly: true, mapOpen: true }, e.currentTarget);
     if ($("mapLockBtn")) $("mapLockBtn").onclick = (e) => s && set(s.mapOpen !== false ? { mapOpen: false, mapOnly: false } : { mapOpen: true }, e.currentTarget);

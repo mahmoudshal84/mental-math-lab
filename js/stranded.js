@@ -360,6 +360,7 @@
 
   /* ---------- Locks: the site, the student's grade, or "MAP only" ---------- */
   MML.siteLock.start(user, {
+    story: true, // the teacher's "Lock Stranded" button on the admin page
     onLock() {
       if (game) { if (!game.paused()) game.pause(); S.duck(true); }
       return data.run ? "Your adventure is saved at your last checkpoint." : "";
