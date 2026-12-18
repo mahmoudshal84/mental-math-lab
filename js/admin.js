@@ -80,7 +80,7 @@
     if (!list.length) { body.innerHTML = "<tr><td colspan='9'>No students yet. Add some above.</td></tr>"; return; }
     for (const s of list) {
       const tr = document.createElement("tr");
-            [s.displayName, s.username, s.grade, s.password, typeof s.mapBest === "number" ? s.mapBest : "No finished run", s.stars, s.xp, s.coins, ago(s.lastActive)].forEach((v, k) => {
+            [s.displayName, s.username, s.grade, s.password, mapSummary(s), s.stars, s.xp, s.coins, ago(s.lastActive)].forEach((v, k) => {
         const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
         if (k === 4) { guessBadge(td, s); mapHistoryCell(td, s, tr); }
       });
@@ -100,16 +100,31 @@
     }
   }
 
-  /* MAP Practice history: a "History" button under the best score opens a row with every finished run */
+  /* MAP Practice (tiers since Dec 2026). The column shows the student's tier; "History" opens a row with
+     every finished run in every tier. Students who haven't opened MAP Practice since the tiers came out
+     still have old data, which reads as a fresh start at Tier 1 (PR.mapData). */
+  const TIER_N = 3, passN = () => (MML.progress.MAP_PASS || 6);
+  function mapSummary(s) {
+    const d = s.mapData;
+    if (!d) return typeof s.mapBest === "number" ? s.mapBest : "No finished run"; // old cached backend.js
+    const tb = d.tiers["t" + d.unlocked];
+    return (d.legend ? "🏆 Beat Tier 3" : `Tier ${d.unlocked}`) + (d.legend ? "" : tb.best === null ? ", no finished run" : `, best ${tb.best}`)
+      + (d.run ? ` · on question ${d.run.i + 1} of Tier ${d.run.tier}` : "");
+  }
   const mapOpen = new Set(); // students whose history is open, kept open when the table redraws
   function mapHistoryCell(td, s, tr) {
-    const h = s.mapHistory || [], flags = s.mapFlags || [];
-    if (!h.length && !flags.length) return;
+    const d = s.mapData, flags = s.mapFlags || [];
+    if (!d) return;
+    const runs = [];
+    for (let n = 1; n <= TIER_N; n++) d.tiers["t" + n].history.forEach((x) => runs.push(Object.assign({ tier: n }, x)));
+    runs.sort((a, b) => a.at - b.at);
+    if (!runs.length && !flags.length) return;
     td.classList.add("map-cell");
     const trend = document.createElement("div"); trend.className = "map-trend";
-    const recent = h.slice(-4).map((x) => x.wrong);
-    trend.textContent = !h.length ? "" : h.length === 1 ? "1 finished run" : `Last runs: ${recent.join(" → ")}`;
-    trend.title = "Wrong attempts in each finished run, oldest to newest. Fewer is better.";
+    const bests = [];
+    for (let n = 1; n <= TIER_N; n++) { const tb = d.tiers["t" + n]; if (tb.best !== null) bests.push(`T${n}: ${tb.best}${tb.passedAt ? " ✓" : ""}`); }
+    trend.textContent = bests.length ? `Best: ${bests.join(" · ")}` : "";
+    trend.title = `Fewest wrong attempts in each tier. ✓ = passed (fewer than ${passN()}).`;
     const b = document.createElement("button"); b.type = "button"; b.className = "mini"; b.textContent = "History";
     b.setAttribute("aria-expanded", "false");
     if (trend.textContent) td.append(trend);
@@ -121,20 +136,19 @@
       row = document.createElement("tr"); row.className = "map-history-row";
       const cell = document.createElement("td"); cell.colSpan = 10; row.appendChild(cell);
       const head = document.createElement("p");
-      if (!h.length) { head.innerHTML = "<b></b> MAP Practice: no finished run yet."; head.firstChild.textContent = s.displayName + "'s"; }
-      else {
-      const first = h[0].wrong, last = h[h.length - 1].wrong, d = first - last;
-      head.innerHTML = `<b></b> MAP Practice: ${h.length} finished run${h.length === 1 ? "" : "s"}, best <b>${s.mapBest}</b>.`
-        + (h.length > 1 ? ` ${d > 0 ? `${d} fewer wrong attempt${d === 1 ? "" : "s"} than their first run.` : d === 0 ? "Same as their first run." : `${-d} more wrong attempt${d === -1 ? "" : "s"} than their first run.`}` : "");
+      head.innerHTML = "<b></b> MAP Practice: ";
       head.firstChild.textContent = s.displayName + "'s";
-      }
+      const passed = [1, 2, 3].filter((n) => d.tiers["t" + n].passedAt);
+      head.append(runs.length ? `${runs.length} finished run${runs.length === 1 ? "" : "s"}. ` : "no finished run yet. ",
+        d.legend ? `Beat Tier 3 on ${new Date(d.legendAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, so the Hangar rewards are unlocked.`
+          : passed.length ? `Passed ${passed.map((n) => "Tier " + n).join(" and ")}. Now on Tier ${d.unlocked}.` : `Working on Tier ${d.unlocked}.`);
       const tbl = document.createElement("table"); tbl.className = "map-history-table";
-      tbl.innerHTML = "<thead><tr><th>Run</th><th>Finished</th><th>Wrong attempts</th><th>Right on the first try</th><th title='Wrong answers given faster than the question could be read'>Fast guesses</th></tr></thead>";
+      tbl.innerHTML = "<thead><tr><th>Run</th><th>Tier</th><th>Finished</th><th>Wrong attempts</th><th>Right on the first try</th><th title='Wrong answers given faster than the question could be read'>Fast guesses</th></tr></thead>";
       const tb = document.createElement("tbody");
-      h.slice().reverse().forEach((x, i) => {
+      runs.slice().reverse().forEach((x, i) => {
         const r = document.createElement("tr");
         const when = x.at ? new Date(x.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Earlier";
-        [h.length - i, when, x.wrong + (x.wrong === s.mapBest ? " ★" : ""), typeof x.first === "number" ? `${x.first} of 42` : "Not saved",
+        [runs.length - i, `Tier ${x.tier}`, when, x.wrong + (x.wrong < passN() ? " ✓ passed" : ""), typeof x.first === "number" ? `${x.first} of 42` : "Not saved",
           typeof x.fast === "number" ? x.fast : "Not saved"].forEach((v) => {
           const c = document.createElement("td"); c.textContent = v; r.appendChild(c);
         });
@@ -142,14 +156,14 @@
       });
       tbl.appendChild(tb);
       cell.append(head);
-      if (h.length) cell.append(tbl);
+      if (runs.length) cell.append(tbl);
       if (flags.length) {
         const fh = document.createElement("p"); fh.className = "guess-head";
         fh.textContent = `⚠ Possible guessing flags (${flags.length}): 3 or more wrong answers within 5 questions, each faster than the question could be read.`;
         const fl = document.createElement("ul"); fl.className = "guess-list";
         flags.slice().reverse().forEach((f) => {
           const li = document.createElement("li");
-          li.textContent = `${whenAt(f.at)}: on question ${f.q} of 42 (${f.n} fast guesses in the last 5 questions)`;
+          li.textContent = `${whenAt(f.at)}: on question ${f.q} of ${f.tier ? `Tier ${f.tier}` : "42"} (${f.n} fast guesses in the last 5 questions)`;
           fl.appendChild(li);
         });
         cell.append(fh, fl);

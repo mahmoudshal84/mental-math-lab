@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/map.css?v=20261113c">
+  <link rel="stylesheet" href="css/style.css?v=20261218">
+  <link rel="stylesheet" href="css/map.css?v=20261218">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌈</text></svg>">
 </head>
 <body data-themed class="map-page">
@@ -16,7 +16,7 @@
     <header class="top">
       <div>
         <a class="wordmark map-mark" href="index.html">MAP<br>Practice</a>
-        <p class="tagline">Questions like the ones on the MAP test, from warm-up to the hard stuff.</p>
+        <p class="tagline">Questions like the ones on the MAP test. Pass each tier to unlock the next.</p>
       </div>
       <nav class="nav" aria-label="Main" id="mapNav"><a href="index.html">Back to games</a></nav>
     </header>
@@ -27,18 +27,25 @@
       <!-- Start -->
       <section class="panel map-start" id="startView" aria-labelledby="h-start" hidden>
         <h2 id="h-start">Ready for MAP Practice?</h2>
-        <ul class="map-rules">
-          <li><b>42 questions</b> in 7 stages that start easy and get harder.</li>
-          <li><b>No timer.</b> Take your time and use scratch paper, like on the real test.</li>
-          <li><b>Miss one?</b> You'll see how to solve it, then get a similar question. You move on only when you get one right, so guessing doesn't help.</li>
-          <li><b>Calculator:</b> word problems and other questions where the math isn't the skill being tested have a calculator on the side, like on the real test. Questions that test basic math, like multiplying or working with exponents, don't.</li>
-          <li><b>Don't know how?</b> Click <b>I don't know</b> instead of guessing to see how to solve it. It counts as 1 wrong attempt, like a wrong guess.</li>
-          <li><b>Your score</b> is your number of wrong attempts, so fewer is better.</li>
-          <li><b>Coins:</b> 2 for each question right on the first try, plus 30 for finishing.</li>
-        </ul>
+        <p class="map-tier-intro">There are <b>3 tiers</b>. Finish a tier with <b>fewer than 6 wrong attempts</b> to unlock the next one.</p>
+        <div class="map-tiers" id="tierPick" role="radiogroup" aria-label="Pick a tier"></div>
+        <div class="map-reward" id="reward"></div>
+        <details class="map-rules-box">
+          <summary>How MAP Practice works</summary>
+          <ul class="map-rules">
+            <li><b>42 questions</b> in each tier, in 7 stages that start easier and get harder.</li>
+            <li><b>No timer.</b> Take your time and use scratch paper, like on the real test.</li>
+            <li><b>Miss one?</b> You'll see how to solve it, then get a similar question. You move on only when you get one right, so guessing doesn't help.</li>
+            <li><b>Calculator:</b> word problems and other questions where the math isn't the skill being tested have a calculator on the side, like on the real test. Questions that test basic math, like multiplying or working with exponents, don't.</li>
+            <li><b>Don't know how?</b> Click <b>I don't know</b> instead of guessing to see how to solve it. It counts as 1 wrong attempt, like a wrong guess.</li>
+            <li><b>Your score</b> is your number of wrong attempts, so fewer is better. Fewer than 6 passes the tier.</li>
+            <li><b>Didn't pass?</b> Try the tier again. You get new questions every time.</li>
+            <li><b>Coins:</b> 2 for each question right on the first try, plus 30 for finishing.</li>
+          </ul>
+        </details>
         <p class="map-start-best" id="startBest"></p>
         <div class="actions" id="startActions">
-          <button class="btn btn-primary" id="startBtn" type="button">Start MAP Practice</button>
+          <button class="btn btn-primary" id="startBtn" type="button">Start Tier 1</button>
           <button class="btn btn-ghost" id="startOver" type="button" hidden>Start over</button>
           <button class="btn btn-ghost" id="lastBtn" type="button" hidden>View last analysis</button>
         </div>
@@ -51,7 +58,7 @@
           </div>
         </div>
         <div class="map-history" id="history" hidden>
-          <h3>Your past runs</h3>
+          <h3 id="historyHead">Your past runs</h3>
           <p class="note">Wrong attempts in each finished run, newest first. Fewer is better.</p>
           <ul class="map-topics map-runs" id="historyList"></ul>
           <p class="map-tip" id="historyTip" hidden></p>
@@ -66,6 +73,7 @@
           <p class="sr-only" id="trackText"></p>
         </div>
         <div class="map-status">
+          <span class="stat map-tier-stat" id="qTier"></span>
           <span class="stat" id="qNum"></span>
           <span class="stat" id="qStage"></span>
           <span class="stat map-wrong" id="qWrong"></span>
@@ -114,6 +122,7 @@
           <strong id="endWrong">0</strong>
           <span id="endWrongLabel">wrong attempts</span>
         </div>
+        <div class="map-pass" id="endPass" hidden></div>
         <p class="map-end-best" id="endBest"></p>
         <div class="stats">
           <div><b id="endFirst"></b><span>right on the first try</span></div>
@@ -123,7 +132,8 @@
         <ul class="map-topics" id="endTopics"></ul>
         <p class="map-tip" id="endTip"></p>
         <div class="actions">
-          <button class="btn btn-primary" id="againBtn" type="button">Start a new run</button>
+          <button class="btn btn-primary" id="nextTierBtn" type="button" hidden>Start Tier 2</button>
+          <button class="btn btn-primary" id="againBtn" type="button">Try this tier again</button>
           <button class="btn btn-primary" id="endBack" type="button" hidden>Back to MAP Practice</button>
           <a class="btn btn-ghost" href="index.html">Back to games</a>
         </div>
@@ -134,12 +144,14 @@
   <script src="js/config.js"></script>
   <script src="js/games.js"></script>
   <script src="js/problems.js"></script>
-  <script src="js/avatar.js"></script>
-  <script src="js/progress.js?v=20261106"></script>
+  <script src="js/avatar.js?v=20261218"></script>
+  <script src="js/progress.js?v=20261218"></script>
   <script src="js/backend.js?v=20261113"></script>
   <script src="js/lock.js"></script>
-  <script src="js/help.js"></script>
-  <script src="js/map-questions.js?v=20261216"></script>
-  <script src="js/map.js?v=20261216"></script>
+  <script src="js/help.js?v=20261218"></script>
+  <script src="js/map-questions.js?v=20261218"></script>
+  <script src="js/map-tier1.js?v=20261218"></script>
+  <script src="js/map-tier2.js?v=20261218"></script>
+  <script src="js/map.js?v=20261218"></script>
 </body>
 </html>

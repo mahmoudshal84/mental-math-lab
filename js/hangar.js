@@ -50,8 +50,9 @@
       } else b.appendChild(AV.miniCanvas(av, 84, { theme: cat === "theme" ? it.id : prog.avatar.theme, flame: 14 }));
       const name = document.createElement("b"); name.textContent = it.name;
       const tag = document.createElement("span");
-      tag.className = have ? "" : "price";
-      tag.textContent = on ? "Equipped" : have ? "Owned" : `${it.price} coins`;
+      tag.className = have ? "" : it.map ? "price map-only" : "price";
+      tag.textContent = on ? "Equipped" : have ? "Owned" : it.map ? "🏆 MAP Tier 3" : `${it.price} coins`;
+      if (it.map) b.classList.add("legend-item");
       b.append(name, tag);
       b.onclick = () => choose(it, have);
       box.appendChild(b);
@@ -75,7 +76,14 @@
       buy.hidden = cancel.hidden = true;
       return;
     }
-    const it = trying.item, short = it.price - prog.coins;
+    const it = trying.item;
+    if (it.map) { // MAP Practice Tier 3 rewards can't be bought
+      $("tryName").textContent = trying.cat === "site" ? `Trying on: ${it.name} (look around the page!)` : `Trying on: ${it.name}`;
+      $("tryInfo").textContent = "You can't buy this one. Beat MAP Practice Tier 3 with fewer than 6 wrong attempts to unlock it.";
+      buy.hidden = true; cancel.hidden = false;
+      return;
+    }
+    const short = it.price - prog.coins;
     $("tryName").textContent = trying.cat === "site" ? `Trying on: ${it.name} (look around the page!)` : `Trying on: ${it.name}`;
     $("tryInfo").textContent = short > 0 ? `You need ${short} more coins. Answer questions in any game to earn them.` : `Costs ${it.price} of your ${prog.coins} coins.`;
     buy.hidden = false; cancel.hidden = false;
@@ -84,7 +92,7 @@
   }
   $("cancelBtn").onclick = () => { trying = null; AV.applySite(prog.avatar.site); renderTry(); };
   $("buyBtn").onclick = async () => {
-    if (!trying || prog.coins < trying.item.price) return;
+    if (!trying || trying.item.map || prog.coins < trying.item.price) return;
     const { cat: c, id, item } = trying;
     prog.coins -= item.price;
     prog.owned.push(c + ":" + id);

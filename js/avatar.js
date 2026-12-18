@@ -1,6 +1,7 @@
 /* Mental Math Lab: avatars and backgrounds
    Everything students can buy with coins lives here. To change a price or
-   add an item, edit the catalog below. Items with price 0 are free. */
+   add an item, edit the catalog below. Items with price 0 are free.
+   Items with map: true can't be bought: they're unlocked by passing MAP Practice Tier 3 (Dec 2026, LEGEND below). */
 window.MML = window.MML || {};
 (function (MML) {
   const INK = "#151a45";
@@ -24,7 +25,8 @@ window.MML = window.MML || {};
       { id: "red", name: "Rocket red", price: 60, fill: "#ff3b3b" },
       { id: "black", name: "Jet black", price: 100, fill: "#16171d", ink: "#f6f7ff" }, // light outline so it shows on dark ships
       { id: "chrome", name: "Chrome", price: 300, grad: ["#ffffff", "#9aa3c7", "#e9ecff", "#6c75a0"] },
-      { id: "gold", name: "Gold", price: 500, grad: ["#fff3a6", "#e0a800", "#ffe066", "#b37a00"] }] },
+      { id: "gold", name: "Gold", price: 500, grad: ["#fff3a6", "#e0a800", "#ffe066", "#b37a00"] },
+      { id: "legend", name: "MAP Legend", price: null, map: true, shimmer: true, grad: ["#ffe066", "#ff4f8b", "#9b6bff", "#3dd6ff", "#2ee6a6", "#ffd23f"] }] },
     decal: { label: "Decoration", items: [
       { id: "none", name: "Dot", price: 0 }, // the standard look: a dot in the middle of the ship
       { id: "stripe", name: "Racing stripe", price: 40 },
@@ -35,14 +37,16 @@ window.MML = window.MML || {};
       { id: "bolt", name: "Lightning", price: 120 },
       { id: "eyes", name: "Googly eyes", price: 150 },
       { id: "flames", name: "Hot rod", price: 180 },
-      { id: "crown", name: "Crown", price: 400 }] },
+      { id: "crown", name: "Crown", price: 400 },
+      { id: "legend", name: "Legend laurel", price: null, map: true }] },
     trail: { label: "Trail", items: [
       { id: "pink", name: "Pink", price: 0, fill: "#ff4f8b" },
       { id: "sun", name: "Yellow", price: 30, fill: "#ffd23f" },
       { id: "mint", name: "Mint", price: 30, fill: "#2ee6a6" },
       { id: "ice", name: "Blue", price: 30, fill: "#3dd6ff" },
       { id: "white", name: "White", price: 30, fill: "#f6f7ff" },
-      { id: "rainbow", name: "Rainbow", price: 300, rainbow: true }] },
+      { id: "rainbow", name: "Rainbow", price: 300, rainbow: true },
+      { id: "legend", name: "Comet sparks", price: null, map: true, sparks: true }] },
     site: { label: "Website", items: [
       { id: "lab", name: "Graph paper", price: 0 },
       { id: "midnight", name: "Midnight", price: 80 },
@@ -57,7 +61,8 @@ window.MML = window.MML || {};
       { id: "aurora", name: "Aurora", price: 250 },
       { id: "lava", name: "Lava lamp", price: 250 },
       { id: "sunburst", name: "Sunburst", price: 300 },
-      { id: "rainbow", name: "Rainbow", price: 450 }] },
+      { id: "rainbow", name: "Rainbow", price: 450 },
+      { id: "legend", name: "Legend nebula", price: null, map: true }] },
     theme: { label: "Game background", items: [
       { id: "cobalt", name: "Graph paper", price: 0, bg: "#2438d0", road: "#1a2aa8", grid: "rgba(255,255,255,.06)", lane: "rgba(246,247,255,.3)", edge: "#f6f7ff" },
       { id: "midnight", name: "Midnight", price: 80, bg: "#0f1433", road: "#1a2150", grid: "rgba(255,255,255,.035)", lane: "rgba(246,247,255,.25)", edge: "#3dd6ff", stars: true },
@@ -67,6 +72,8 @@ window.MML = window.MML || {};
       { id: "space", name: "Deep space", price: 300, bg: ["#05060f", "#1b0f3b"], road: "rgba(255,255,255,.05)", grid: "rgba(0,0,0,0)", lane: "rgba(246,247,255,.22)", edge: "#b69cff", stars: true }] },
   };
   const CATS = ["shape", "color", "decal", "trail", "theme", "site"];
+  // Passing MAP Practice Tier 3 unlocks these (map.js adds them to progress.owned). look = how they appear together on a ship.
+  const LEGEND = { items: [["color", "legend"], ["trail", "legend"], ["decal", "legend"], ["site", "legend"]], look: { color: "legend", trail: "legend", decal: "legend" } };
   const item = (cat, id) => catalog[cat].items.find((i) => i.id === id) || catalog[cat].items[0];
   const defaults = () => ({ shape: "dart", color: "sun", decal: "none", trail: "pink", theme: "cobalt", site: "lab" });
 
@@ -99,12 +106,15 @@ window.MML = window.MML || {};
 
   function trailColor(av, time) {
     const t = item("trail", av.trail);
+    if (t.sparks) return `hsl(${Math.round(42 + 10 * Math.sin(time * 9))}, 100%, ${Math.round(62 + 10 * Math.sin(time * 23))}%)`; // flickering gold
     return t.rainbow ? `hsl(${Math.floor((time * 220) % 360)}, 100%, 62%)` : t.fill;
   }
-  function bodyFill(ctx, av) {
+  function bodyFill(ctx, av, time = 0) {
     const c = item("color", av.color);
     if (!c.grad) return c.fill;
-    const g = ctx.createLinearGradient(-30, 0, 30, 56);
+    // "MAP Legend" slowly turns its colors, like a hologram
+    const a = c.shimmer ? time * 0.8 : 0, dx = Math.cos(a) * 34, dy = Math.sin(a) * 34;
+    const g = c.shimmer ? ctx.createLinearGradient(-dx, 28 - dy, dx, 28 + dy) : ctx.createLinearGradient(-30, 0, 30, 56);
     c.grad.forEach((col, i) => g.addColorStop(i / (c.grad.length - 1), col));
     return g;
   }
@@ -126,6 +136,14 @@ window.MML = window.MML || {};
     if (flame > 0) {
       ctx.fillStyle = trailColor(av, time);
       ctx.beginPath(); ctx.moveTo(-11, fy); ctx.lineTo(0, fy + flame); ctx.lineTo(11, fy); ctx.closePath(); ctx.fill();
+      if (item("trail", av.trail).sparks) { // little gold and white sparks behind the flame
+        for (let i = 0; i < 5; i++) {
+          const k = (time * 1.7 + i / 5) % 1, x = Math.sin(i * 2.3 + time * 4) * (5 + k * 9), y = fy + flame * (0.5 + k * 0.9);
+          ctx.globalAlpha = 1 - k; ctx.fillStyle = i % 2 ? "#fff6c2" : "#ffd23f";
+          star(ctx, x, y, 2.2 + (1 - k) * 2.4); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       if (o.hot) {
         ctx.fillStyle = "#fff6c2";
         ctx.beginPath(); ctx.moveTo(-5, fy); ctx.lineTo(0, fy + flame * 0.55); ctx.lineTo(5, fy); ctx.closePath(); ctx.fill();
@@ -138,7 +156,7 @@ window.MML = window.MML || {};
     // body
     ctx.lineJoin = "round";
     ctx.beginPath(); PATHS[av.shape](ctx);
-    ctx.fillStyle = bodyFill(ctx, av); ctx.fill();
+    ctx.fillStyle = bodyFill(ctx, av, time); ctx.fill();
     // decal clipped to the body
     ctx.save();
     ctx.beginPath(); PATHS[av.shape](ctx); ctx.clip();
@@ -157,6 +175,16 @@ window.MML = window.MML || {};
         for (let x = -34; x <= 34; x += 12) { ctx.quadraticCurveTo(x + 2, 30, x + 6, 42); ctx.quadraticCurveTo(x + 9, 34, x + 12, 60); }
         ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#ff8a3d"; ctx.fillRect(-40, 52, 80, 10); break;
+      case "legend": { // a gold laurel wreath around a white star
+        ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+        for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+          const ang = Math.PI / 2 + side * (0.55 + i * 0.5); // from the bottom of the wreath up each side
+          ctx.save(); ctx.translate(Math.cos(ang) * 13, 33 + Math.sin(ang) * 13); ctx.rotate(ang + Math.PI / 2 + side * 0.5);
+          ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 5.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        ctx.fillStyle = "#f6f7ff"; star(ctx, 0, 33, 7.5); ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
+        break;
+      }
     }
     ctx.restore();
     // outline
@@ -242,5 +270,5 @@ window.MML = window.MML || {};
     return c;
   }
 
-  MML.avatar = { catalog, CATS, item, defaults, freeIds, clean, drawShip, drawBackground, drawRoad, miniCanvas, applySite };
+  MML.avatar = { catalog, CATS, LEGEND, item, defaults, freeIds, clean, drawShip, drawBackground, drawRoad, miniCanvas, applySite };
 })(window.MML);

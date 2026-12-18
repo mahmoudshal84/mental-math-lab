@@ -75,15 +75,18 @@ MML.help = (function () {
         <p>Your <b>record</b> (wins and losses) is on the home page. A match counts as soon as it starts, so leaving early counts as a loss.
         In Blast Battle, a tie for first counts as a win for everyone tied.</p>`],
             ["🌈", "MAP Practice", `
-        <p>MAP Practice gets you ready for the MAP Growth test. Each run is 42 questions, in 7 stages that start easy and get harder.</p>
-        <ul><li><b>No timer:</b> take your time and use scratch paper.</li>
+        <p>MAP Practice gets you ready for the MAP Growth test. There are <b>3 tiers</b>. Each one is 42 questions, in 7 stages that get harder.</p>
+        <ul><li><b>Passing a tier:</b> finish it with <b>fewer than 6 wrong attempts</b> (5 or fewer) to unlock the next tier. If you don't pass, try again: you get new questions every time.</li>
+        <li><b>Beat Tier 3</b> with fewer than 6 wrong attempts to unlock 4 Hangar items you can't buy with coins: a ship color, a trail, a decoration, and a website background.</li>
+        <li><b>Replay any tier</b> you've unlocked for practice.</li>
+        <li><b>No timer:</b> take your time and use scratch paper.</li>
         <li><b>Miss one?</b> You'll see how to solve it step by step, then get a similar question with new numbers. Get it right to move on.</li>
         <li><b>Calculator:</b> word problems and other questions where the math isn't the skill being tested show a calculator on the side, like on the real MAP test. Questions that test basic math don't have one.</li>
         <li><b>Not sure how to do it?</b> Click <b>I don't know</b> instead of guessing. You'll see how to solve it, then get a similar question. It counts as 1 wrong attempt, the same as a wrong guess.</li>
         <li><b>You move on only when you get one right.</b> After 3 misses, the worked example stays on screen so you can follow the same steps.</li>
         <li><b>Don't rush:</b> after a miss, take a few seconds to read the steps. Answers that are too fast to be real tries make you wait, and your teacher can see them.</li>
         <li><b>Coins:</b> 2 for each question you get right on the first try, plus 30 for finishing.</li></ul>
-        <p>Your score is your number of wrong attempts, so fewer is better. Your best finished run shows on the home page, and your teacher can see it too.
+        <p>Your score is your number of wrong attempts, so fewer is better. Your tier and best score show on the home page, and your teacher can see them too.
         Your place saves after every answer, so you can finish next class.</p>`],
        ["👾", "Class Boss Battles", `
         <p>Your teacher starts a battle, and everyone who clicks <b>Join the battle</b> fights the same boss together.</p>

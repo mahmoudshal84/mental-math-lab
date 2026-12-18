@@ -78,12 +78,17 @@
     $("vsRecord").innerHTML = vr.race.played + vr.blast.played
       ? `Your record: <b>Race to 5</b> ${PR.versusText(prog, "race")}. <b>Blast Battle</b> ${PR.versusText(prog, "blast")}.`
       : "Your record: no matches yet.";
-        // MAP Practice card: best finished run, or where an unfinished run left off
-    const mp = prog.map || {}, mpRun = mp.run && Array.isArray(mp.run.plan) ? mp.run : null;
-    $("mapBest").textContent = typeof mp.best === "number"
-      ? `Your best: ${mp.best} wrong attempt${mp.best === 1 ? "" : "s"}. Fewer is better.` : "No finished run yet";
+    // MAP Practice card (tiers since Dec 2026): the student's tier, and where an unfinished run left off.
+    // An old cached progress.js has no mapData; then the card just keeps its default text.
+    const mp = PR.mapData ? PR.mapData(prog.map) : null, mpRun = mp && mp.run && Array.isArray(mp.run.plan) && mp.run.tier ? mp.run : null;
+    if (mp) {
+      const tb = mp.tiers[PR.tierKey(mp.unlocked)];
+      $("mapBest").textContent = mp.legend ? "🏆 You beat Tier 3! Play any tier to keep sharp."
+        : `You're on Tier ${mp.unlocked} of 3. ` + (tb.best === null ? `Finish it with fewer than ${PR.MAP_PASS} wrong attempts to unlock the next tier.`
+          : `Your best: ${tb.best} wrong attempt${tb.best === 1 ? "" : "s"}. Fewer than ${PR.MAP_PASS} passes.`);
+      $("mapBtn").textContent = mpRun ? `Continue Tier ${mpRun.tier}: question ${mpRun.i + 1} of 42` : `Start Tier ${mp.unlocked}`;
+    }
     if (mpRun) {
-      $("mapBtn").textContent = `Continue: question ${mpRun.i + 1} of 42`;
       const mini = $("mapMini"), colors = ["#ff4f8b", "#ff8a3d", "#ffd23f", "#2ee6a6", "#3fb6ff", "#7b6bff", "#c36bff"];
       for (let s = 0; s < 7; s++) {
         const g = document.createElement("span"); g.style.setProperty("--c", colors[s]);

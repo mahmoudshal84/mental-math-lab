@@ -1,5 +1,8 @@
 /* Mental Math Lab: MAP Practice
-   42 untimed multiple-choice questions from all 8 topics, getting harder in 7 stages.
+   Three tiers (Dec 2026): Tier 1 about RIT 200-220, Tier 2 about 215-235, Tier 3 about 235-270.
+   Each tier is 42 untimed multiple-choice questions from all 8 topics, getting harder in 7 stages.
+   Finishing a tier with fewer than 6 wrong attempts (PR.MAP_PASS) unlocks the next tier; passing
+   Tier 3 unlocks 4 Hangar items that can't be bought (MML.avatar.LEGEND). Unlocked tiers can be replayed.
    A miss shows a worked explanation, then a similar ("twin") question. The student moves on
    only after getting one right (no skipping after 3 misses, Nov 2026). From the 3rd miss on,
    the last worked example stays on screen next to the new question.
@@ -8,22 +11,21 @@
    "fast guess". The explanation's button waits a few seconds; 2 fast guesses in a row show a
    "slow down" note and make Check wait; 3 fast guesses within 5 questions add a flag the
    teacher sees on the admin page.
-   Saved in progress/{uid}.map:
-     best      fewest wrong attempts in a finished run (null until one is finished)
-     bestAt    when that best was set
-     finished  number of finished runs
-     last      the most recent finished run: { wrong, first, coins, topics, isBest, prevBest, at },
-               so "View last analysis" can show its results screen again (older saves have no topics)
-     history   every finished run, oldest first: [{ wrong, first, at, fast }] (at most 100; fast since Nov 13, 2026)
-     flags     possible-guessing flags for the teacher: [{ at, q, n }] (question number, fast guesses
+   Saved in progress/{uid}.map (see PR.mapData in progress.js):
+     v: 2, unlocked (1-3), tier (the tier picked last), legend, legendAt
+     tiers     { t1, t2, t3 }, each { best, bestAt, finished, passedAt, history: [{ wrong, first, at, fast }] }
+     last      the most recent finished run: { tier, wrong, first, coins, topics, isBest, prevBest, passed, at },
+               so "View last analysis" can show its results screen again
+     flags     possible-guessing flags for the teacher: [{ at, q, n, tier }] (question number, fast guesses
                in the last 5 questions), at most 30, at most one every 10 minutes
-     run       the run in progress (null when there isn't one), saved after every answer */
+     run       the run in progress (null when there isn't one), with its tier, saved after every answer
+   Saves from before tiers start over at Tier 1 with a clean history (only the flags are kept). */
 (async function () {
   const B = MML.backend, MQ = MML.mapQuestions, PR = MML.progress;
   const $ = (id) => document.getElementById(id);
   // Right after an update, a browser can mix an old saved map.html (or progress.js) with this file.
   // If so, load the page once more so everything is the new version.
-  if (!$("restartAsk") || !PR.mapHistory) {
+  if (!$("tierPick") || !PR.mapData || !MQ.hasTier || !MQ.hasTier(1) || !MQ.hasTier(2)) {
     const u = new URL(location.href);
     if (!u.searchParams.has("fresh")) { u.searchParams.set("fresh", Date.now()); location.replace(u.href); }
     else $("loading").textContent = "MAP Practice was just updated. Please refresh this page (Ctrl+Shift+R).";
@@ -36,7 +38,12 @@
   const FAST_ROW = 2, FLAG_N = 3, FLAG_WITHIN = 5, FLAG_GAP = 10 * 60000, FLAGS_MAX = 30;
   // The shortest believable time to read a question before answering it wrong
   const minRead = (q) => Math.min(11000, Math.max(4000, 2500 + q.prompt.length * 35 + (q.figure ? 2000 : 0)));
-  const TOTAL = MQ.TOTAL, STAGES = MQ.STAGES, PER_STAGE = MQ.PER_STAGE;
+  const TOTAL = MQ.TOTAL, STAGES = MQ.STAGES, PER_STAGE = MQ.PER_STAGE, TIERS = PR.MAP_TIERS, PASS = PR.MAP_PASS;
+  const TIER_INFO = {
+    1: { name: "Tier 1", sub: "Build the basics", rit: "about RIT 200–220", color: "#2ee6a6" },
+    2: { name: "Tier 2", sub: "On grade level", rit: "about RIT 215–235", color: "#3fb6ff" },
+    3: { name: "Tier 3", sub: "The top level", rit: "about RIT 235–270", color: "#c36bff" },
+  };
   const STAGE_COLORS = ["#ff4f8b", "#ff8a3d", "#ffd23f", "#2ee6a6", "#3fb6ff", "#7b6bff", "#c36bff"];
   const LETTERS = ["A", "B", "C", "D"];
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -49,19 +56,15 @@
   if (MML.help) MML.help.mount(document.querySelector("#mapNav"));
 
   const M = (prog.map = cleanMap(prog.map));
+  const T = (n) => M.tiers[PR.tierKey(n)];
+  let sel = M.run ? M.run.tier : M.tier; // the tier picked on the start screen
   function cleanMap(m) {
-    m = m && typeof m === "object" ? m : {};
-    const r = m.run;
-    const runOk = r && Array.isArray(r.plan) && r.plan.length === TOTAL && r.i >= 0 && r.i < TOTAL && r.cur && Array.isArray(r.cur.choices);
-    return {
-      best: typeof m.best === "number" ? m.best : null,
-      bestAt: m.bestAt || null,
-      finished: m.finished || 0,
-      last: m.last || null,
-      history: PR.mapHistory(m),
-      flags: Array.isArray(m.flags) ? m.flags.filter((f) => f && typeof f.at === "number").slice(-FLAGS_MAX) : [],
-      run: runOk ? fixRun(r) : null,
-    };
+    const d = PR.mapData(m), r = d.run;
+    const runOk = r && r.tier >= 1 && r.tier <= d.unlocked && Array.isArray(r.plan) && r.plan.length === TOTAL && r.i >= 0 && r.i < TOTAL
+      && r.cur && Array.isArray(r.cur.choices) && r.cur.tier === r.tier;
+    d.run = runOk ? fixRun(r) : null;
+    delete d.wasOld;
+    return d;
   }
   // Runs saved before Nov 13, 2026 could be sitting on a "3 tries, move on" screen: show the explanation instead
   function fixRun(r) {
@@ -103,18 +106,59 @@
 
   function showStart() {
     view("startView");
-    $("startBest").textContent = M.best === null ? "You haven't finished a run yet."
-      : `Your best: ${plural(M.best, "wrong attempt")}. Fewer is better.`;
-    const r = M.run;
-    $("startBtn").textContent = r ? `Continue: question ${r.i + 1} of ${TOTAL}` : "Start MAP Practice";
-    $("startOver").hidden = !r;
+    if (M.run) sel = M.run.tier;
+    sel = Math.min(Math.max(1, sel), M.unlocked);
+    drawTiers();
+    drawReward();
+    const r = M.run, tb = T(sel);
+    $("startBest").textContent = tb.best === null ? `You haven't finished ${TIER_INFO[sel].name} yet.`
+      : `Your best on ${TIER_INFO[sel].name}: ${plural(tb.best, "wrong attempt")}. ${tb.passedAt ? "Passed ✓" : `Fewer than ${PASS} passes.`}`;
+    $("startBtn").textContent = r && r.tier === sel ? `Continue ${TIER_INFO[sel].name}: question ${r.i + 1} of ${TOTAL}` : `Start ${TIER_INFO[sel].name}`;
+    $("startOver").hidden = !r || r.tier !== sel;
     $("lastBtn").hidden = !M.last;
     askRestart(false);
     drawHistory();
     $("startBtn").focus();
   }
-  $("startBtn").onclick = () => (M.run ? showQuestion() : newRun());
-  $("againBtn").onclick = newRun;
+  // The 3 tier cards: locked, open, or passed. Clicking an open one picks it.
+  function drawTiers() {
+    const box = $("tierPick");
+    box.innerHTML = "";
+    for (let n = 1; n <= TIERS; n++) {
+      const info = TIER_INFO[n], tb = T(n), open = n <= M.unlocked, b = document.createElement("button");
+      b.type = "button"; b.className = "map-tier" + (open ? "" : " locked") + (n === sel ? " sel" : "") + (tb.passedAt ? " passed" : "");
+      b.style.setProperty("--c", info.color);
+      b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(n === sel));
+      b.disabled = !open;
+      const status = !open ? `🔒 Pass ${TIER_INFO[n - 1].name} to unlock`
+        : tb.passedAt ? `✓ Passed · best ${tb.best}` : tb.best !== null ? `Best ${tb.best} · not passed yet` : M.run && M.run.tier === n ? "In progress" : "Ready";
+      b.innerHTML = `<span class="map-tier-name"></span><span class="map-tier-sub"></span><span class="map-tier-rit"></span><span class="map-tier-status"></span>`;
+      b.querySelector(".map-tier-name").textContent = info.name;
+      b.querySelector(".map-tier-sub").textContent = info.sub;
+      b.querySelector(".map-tier-rit").textContent = info.rit;
+      b.querySelector(".map-tier-status").textContent = status;
+      b.setAttribute("aria-label", `${info.name}, ${info.sub}. ${status}`);
+      b.onclick = () => { if (!open || n === sel) return; sel = n; if (!M.run) { M.tier = n; save(); } showStart(); $("tierPick").children[n - 1].focus(); };
+      box.appendChild(b);
+    }
+  }
+  // The Tier 3 reward: 4 Hangar items, shown on a ship
+  function drawReward() {
+    const box = $("reward"), AV = MML.avatar, L = AV.LEGEND;
+    box.innerHTML = "";
+    if (!L) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle("won", M.legend);
+    const look = Object.assign({}, prog.avatar, L.look), ship = AV.miniCanvas(look, 64, { animate: true });
+    const txt = document.createElement("div");
+    const names = L.items.map(([c, id]) => AV.item(c, id).name);
+    txt.innerHTML = M.legend ? `<b>You beat Tier 3!</b> <span></span> <a href="hangar.html">Go to the Hangar</a>` : `<b>Beat Tier 3 with fewer than ${PASS} wrong attempts</b> to unlock 4 Hangar items you can't buy: <span></span>`;
+    txt.querySelector("span").textContent = M.legend ? `You unlocked ${names.join(", ")}.` : names.join(", ") + ".";
+    box.append(ship, txt);
+  }
+  $("startBtn").onclick = () => (M.run && M.run.tier === sel ? showQuestion() : M.run ? askRestart(true) : newRun(sel));
+  $("againBtn").onclick = () => newRun(result ? result.tier : sel);
+  $("nextTierBtn").onclick = () => { sel = Math.min(TIERS, (result ? result.tier : sel) + 1); newRun(sel); };
   $("lastBtn").onclick = () => M.last && showEnd(M.last, true);
   $("endBack").onclick = showStart;
 
@@ -123,13 +167,18 @@
     $("restartAsk").hidden = !on;
     $("startActions").hidden = on;
     if (on) {
-      $("restartWhy").textContent = `You're on question ${M.run.i + 1} of ${TOTAL}. Starting over erases this run and starts again at question 1. Only finished runs count toward your best.`;
+      const other = M.run.tier !== sel;
+      $("restartQ").textContent = other ? `Start ${TIER_INFO[sel].name} instead?` : "Are you sure you want to restart?";
+      $("restartWhy").textContent = `You're on question ${M.run.i + 1} of ${TOTAL} of ${TIER_INFO[M.run.tier].name}. ` + (other
+        ? `Starting ${TIER_INFO[sel].name} erases that run. Only finished runs count.`
+        : "Starting over erases this run and starts again at question 1. Only finished runs count toward your best.");
+      $("restartYes").textContent = other ? `Yes, start ${TIER_INFO[sel].name}` : "Yes, start over";
       $("restartNo").focus();
     }
   }
   $("startOver").onclick = () => M.run && askRestart(true);
   $("restartNo").onclick = () => { askRestart(false); $("startOver").focus(); };
-  $("restartYes").onclick = () => { askRestart(false); newRun(); };
+  $("restartYes").onclick = () => { askRestart(false); newRun(sel); };
   $("restartAsk").addEventListener("keydown", (e) => { if (e.key === "Escape") $("restartNo").click(); });
 
   /* ---------- Past runs on the start screen ---------- */
@@ -140,7 +189,8 @@
     return d.toLocaleDateString(undefined, opts);
   };
   function drawHistory() {
-    const h = M.history, list = $("historyList");
+    const tb = T(sel), h = tb.history, list = $("historyList");
+    $("historyHead").textContent = `Your past ${TIER_INFO[sel].name} runs`;
     $("history").hidden = !h.length;
     list.innerHTML = "";
     if (!h.length) return;
@@ -151,9 +201,10 @@
       const bar = document.createElement("span"); bar.className = "map-bar"; bar.setAttribute("aria-hidden", "true");
       const fill = document.createElement("i"); fill.style.width = Math.max(2, Math.round((x.wrong / most) * 100)) + "%"; bar.appendChild(fill);
       const ct = document.createElement("b"); ct.textContent = x.wrong;
-      if (x.wrong === M.best) { const st = document.createElement("span"); st.className = "star"; st.textContent = " ★"; st.title = "Your best"; ct.appendChild(st); }
+      if (x.wrong === tb.best) { const st = document.createElement("span"); st.className = "star"; st.textContent = " ★"; st.title = "Your best"; ct.appendChild(st); }
       li.append(nm, bar, ct);
-      li.setAttribute("aria-label", `${day(x.at)}: ${plural(x.wrong, "wrong attempt")}${x.wrong === M.best ? ", your best" : ""}`);
+      if (x.wrong < PASS) li.classList.add("pass");
+      li.setAttribute("aria-label", `${day(x.at)}: ${plural(x.wrong, "wrong attempt")}${x.wrong < PASS ? ", passed" : ""}${x.wrong === tb.best ? ", your best" : ""}`);
       list.appendChild(li);
     });
     const tip = $("historyTip");
@@ -166,11 +217,13 @@
     } else tip.hidden = true;
   }
 
-  function newRun() {
+  function newRun(tier) {
+    tier = Math.min(Math.max(1, tier || 1), M.unlocked);
+    sel = M.tier = tier;
     // Strings like "geometry:3:1" (topic, stage, kind of question), because Firestore can't store arrays inside arrays.
     // Runs saved before Dec 2026 have "topic:stage" only; those get a random kind.
-    const plan = MQ.plan().map(([t, s, v]) => (v == null ? `${t}:${s}` : `${t}:${s}:${v}`));
-    M.run = { id: Date.now(), plan, i: 0, wrong: 0, first: 0, coins: 0, tries: 0, phase: "ask", marks: [], topics: {}, cur: null,
+    const plan = MQ.plan(tier).map(([t, s, v]) => (v == null ? `${t}:${s}` : `${t}:${s}:${v}`));
+    M.run = { id: Date.now(), tier, plan, i: 0, wrong: 0, first: 0, coins: 0, tries: 0, phase: "ask", marks: [], topics: {}, cur: null,
       fast: 0, fastRow: 0, fastQs: [] };
     M.run.cur = makeQuestion(0);
     save();
@@ -178,7 +231,7 @@
   }
   function makeQuestion(i) {
     const [t, s, v] = M.run.plan[i].split(":");
-    return MQ.generate(t, +s, v == null ? null : +v);
+    return MQ.generate(t, +s, v == null ? null : +v, M.run.tier);
   }
 
   /* ---------- The question screen ---------- */
@@ -344,10 +397,13 @@
     view("runView");
     selected = null; busy = false;
     drawTrack();
+    $("qTier").textContent = TIER_INFO[r.tier].name;
+    $("qTier").style.setProperty("--c", TIER_INFO[r.tier].color);
     $("qNum").textContent = `Question ${r.i + 1} of ${TOTAL}`;
     $("qStage").textContent = `Stage ${q.stage} of ${STAGES}`;
-    $("qWrong").textContent = `Wrong attempts: ${r.wrong}`;
-    $("qBest").textContent = M.best === null ? "No best yet" : `Your best: ${M.best}`;
+    wrongStat();
+    const tb = T(r.tier);
+    $("qBest").textContent = tb.best === null ? "No best yet" : `Your best: ${tb.best}`;
     $("qTopic").textContent = q.label;
     $("qSimilar").hidden = !q.twin;
     $("qPrompt").textContent = q.prompt;
@@ -381,6 +437,13 @@
     calmNote.hidden = !(r.calmUntil > Date.now());
     tickWaits();
     $("qPrompt").focus();
+  }
+  // "Wrong attempts: 3 of 5 allowed" while the student can still pass; after that, just the count
+  function wrongStat() {
+    const r = M.run, el = $("qWrong"), left = PASS - 1 - r.wrong;
+    el.textContent = left >= 0 ? `Wrong attempts: ${r.wrong} (pass: ${PASS - 1} or fewer)` : `Wrong attempts: ${r.wrong}`;
+    el.classList.toggle("over", left < 0);
+    el.title = left >= 0 ? `Finish with ${PASS - 1} or fewer wrong attempts to pass ${TIER_INFO[r.tier].name}.` : "Keep going! Finishing still earns coins and practice.";
   }
   // From the 3rd miss on, the last question's worked example stays above the choices
   function showExample() {
@@ -465,7 +528,7 @@
     r.phase = "explain";
     if (fast) noteFast(); else r.fastRow = 0;
     calmNote.hidden = true;
-    $("qWrong").textContent = `Wrong attempts: ${r.wrong}`;
+    wrongStat();
     lockChoices(picked);
     save();
     showExplain();
@@ -479,7 +542,7 @@
     if (r.fastRow >= FAST_ROW) { r.fastRow = 0; r.calm = true; }
     const n = r.fastQs.filter((i) => i > r.i - FLAG_WITHIN).length;
     const lastFlag = M.flags.length ? M.flags[M.flags.length - 1].at : 0;
-    if (n >= FLAG_N && now - lastFlag > FLAG_GAP) M.flags = [...M.flags, { at: now, q: r.i + 1, n }].slice(-FLAGS_MAX);
+    if (n >= FLAG_N && now - lastFlag > FLAG_GAP) M.flags = [...M.flags, { at: now, q: r.i + 1, n, tier: r.tier }].slice(-FLAGS_MAX);
   }
   function showExplain() {
     const r = M.run, q = r.cur, many = r.tries >= HELP_AT;
@@ -522,30 +585,47 @@
   /* ---------- Finishing a run ---------- */
   let result = null;
   function finishRun() {
-    const r = M.run, prevBest = M.best, isBest = prevBest === null || r.wrong < prevBest;
+    const r = M.run, tb = T(r.tier), prevBest = tb.best, isBest = prevBest === null || r.wrong < prevBest, at = Date.now();
+    const passed = r.wrong < PASS, firstPass = passed && !tb.passedAt;
     r.coins += FINISH_BONUS; prog.coins += FINISH_BONUS;
-    if (isBest) { M.best = r.wrong; M.bestAt = Date.now(); }
-    M.finished++;
-    const at = Date.now();
-    M.last = { wrong: r.wrong, first: r.first, coins: r.coins, topics: r.topics, isBest, prevBest, at };
-    M.history = [...M.history, { wrong: r.wrong, first: r.first, at, fast: r.fast || 0 }].slice(-PR.MAP_HISTORY_MAX);
+    if (isBest) { tb.best = r.wrong; tb.bestAt = at; }
+    tb.finished++;
+    tb.history = [...tb.history, { wrong: r.wrong, first: r.first, at, fast: r.fast || 0 }].slice(-PR.MAP_HISTORY_MAX);
+    let unlockedNow = null, legendNow = false;
+    if (passed) {
+      if (firstPass) tb.passedAt = at;
+      if (r.tier < TIERS && M.unlocked < r.tier + 1) { M.unlocked = r.tier + 1; unlockedNow = r.tier + 1; }
+      if (r.tier === TIERS && !M.legend) {
+        M.legend = true; M.legendAt = at; legendNow = true;
+        const L = MML.avatar.LEGEND;
+        if (L) prog.owned = Array.from(new Set([...prog.owned, ...L.items.map(([c, id]) => c + ":" + id)]));
+      }
+    }
+    M.last = { tier: r.tier, wrong: r.wrong, first: r.first, coins: r.coins, topics: r.topics, isBest, prevBest, passed, unlockedNow, legendNow, at };
     result = M.last;
     M.run = null;
+    if (unlockedNow) M.tier = sel = unlockedNow;
     save();
   }
   // review = true when a student opens "View last analysis" from the start screen
   function showEnd(res = result, review = false) {
     view("endView");
-    $("h-end").textContent = review ? "Your last MAP Practice run" : "MAP Practice complete!";
+    const tier = res.tier || 1, tb = T(tier), info = TIER_INFO[tier];
+    $("h-end").textContent = review ? `Your last MAP Practice run (${info.name})` : `${info.name} complete!`;
+    drawPass(res, review);
     $("endWhen").textContent = review && res.at ? `Finished ${day(res.at)}` : "";
     $("endWhen").hidden = !$("endWhen").textContent;
     $("againBtn").hidden = review; $("endBack").hidden = !review;
+    const next = tier < TIERS && M.unlocked > tier && !review;
+    $("nextTierBtn").hidden = !next;
+    $("nextTierBtn").textContent = `Start ${TIER_INFO[Math.min(TIERS, tier + 1)].name}`;
+    $("againBtn").textContent = res.passed ? `Play ${info.name} again` : `Try ${info.name} again`;
+    $("againBtn").className = "btn " + (next ? "btn-ghost" : "btn-primary");
     $("endWrong").textContent = res.wrong;
     $("endWrongLabel").textContent = res.wrong === 1 ? "wrong attempt" : "wrong attempts";
-    $("endBest").textContent = res.isBest === undefined ? `Your best is ${M.best}. Fewer wrong attempts is better.` // older saves
-      : res.isBest
-      ? (res.prevBest === null ? "That's your first finished run, so it's your best so far!" : `New best! Your old best was ${res.prevBest}.`)
-      : `Your best is still ${M.best}. Fewer wrong attempts is better.`;
+    $("endBest").textContent = res.isBest
+      ? (res.prevBest === null ? `That's your first finished ${info.name} run, so it's your best so far!` : `New best on ${info.name}! Your old best was ${res.prevBest}.`)
+      : `Your best on ${info.name} is still ${tb.best}. Fewer wrong attempts is better.`;
     $("endBest").className = "map-end-best" + (res.isBest ? " new" : "");
     $("endFirst").textContent = `${res.first} of ${TOTAL}`;
     $("endCoins").textContent = `+${res.coins}`;
@@ -576,7 +656,34 @@
       ? `Your trickiest topic this run was ${MQ.LABELS[weakest.t]}. ` + (MML.problems && MML.problems.strands && MML.problems.strands[weakest.t]
         ? "Practicing it in the games will help." : "Read the worked explanations closely when you miss one.")
       : "Every topic right on the first try. Amazing!";
-    (review ? $("endBack") : $("againBtn")).focus();
+    (review ? $("endBack") : next ? $("nextTierBtn") : $("againBtn")).focus();
+  }
+  // Passed or not, and what got unlocked
+  function drawPass(res, review) {
+    const box = $("endPass"), info = TIER_INFO[res.tier || 1];
+    box.innerHTML = "";
+    box.className = "map-pass " + (res.passed ? "yes" : "no") + (res.legendNow ? " legend" : "");
+    const h = document.createElement("p"), p = document.createElement("p");
+    h.className = "map-pass-head";
+    if (res.passed) {
+      h.textContent = res.legendNow ? `🏆 You beat Tier 3!` : `✓ You passed ${info.name}!`;
+      p.textContent = res.legendNow ? "You unlocked 4 Hangar items that can't be bought. Show them off in Versus and on the leaderboards!"
+        : res.unlockedNow ? `${TIER_INFO[res.unlockedNow].name} is unlocked. ${TIER_INFO[res.unlockedNow].sub}: are you ready?`
+        : `You finished with fewer than ${PASS} wrong attempts.`;
+    } else {
+      h.textContent = `So close! You need ${PASS - 1} or fewer wrong attempts to pass ${info.name}.`;
+      p.textContent = review ? "Try again for new questions." : `Read the explanations for the ones you missed, then try ${info.name} again. You'll get new questions.`;
+    }
+    box.append(h, p);
+    if (res.legendNow && MML.avatar.LEGEND) {
+      const AV = MML.avatar, L = AV.LEGEND, row = document.createElement("div");
+      row.className = "map-pass-items";
+      row.append(AV.miniCanvas(Object.assign({}, prog.avatar, L.look), 72, { animate: true }));
+      const a = document.createElement("a"); a.href = "hangar.html"; a.className = "btn btn-primary"; a.textContent = "Go to the Hangar";
+      row.append(a);
+      box.append(row);
+    }
+    box.hidden = false;
   }
 
   /* ---------- Progress track: 7 stages of 6 ---------- */

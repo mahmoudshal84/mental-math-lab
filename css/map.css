@@ -168,3 +168,42 @@
 .map-runs b { text-align: right; }
 .map-runs .star { color: #b88600; }
 .map-end-when { margin: -4px 0 10px; font-weight: 600; opacity: 0.75; }
+
+/* ---------- Tiers (Dec 2026) ---------- */
+.map-tier-intro { margin: 0 0 14px; max-width: 70ch; }
+.map-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+@media (max-width: 640px) { .map-tiers { grid-template-columns: 1fr; } }
+.map-tier {
+  display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; cursor: pointer;
+  padding: 14px 16px; border-radius: var(--radius-lg); border: 3px solid var(--ink); background: var(--paper); color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink); font: inherit; position: relative; transition: transform .08s;
+}
+.map-tier::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10px; border-radius: 10px 10px 0 0; background: var(--c); }
+.map-tier:hover:not(:disabled) { transform: translate(-1px, -1px); }
+.map-tier.sel { outline: 4px solid var(--c); outline-offset: 3px; }
+.map-tier.locked { background: #d7dbf2; color: #4b5180; cursor: not-allowed; box-shadow: 5px 5px 0 #4b5180; border-color: #4b5180; }
+.map-tier.locked::before { background: #9aa0c4; }
+.map-tier-name { font-family: var(--display); font-size: 1.45rem; margin-top: 8px; }
+.map-tier-sub { font-weight: 700; }
+.map-tier-rit { font-size: 0.88rem; opacity: .8; }
+.map-tier-status { margin-top: 6px; font-size: 0.9rem; font-weight: 700; background: rgba(21,26,69,.08); border-radius: var(--radius-sm); padding: 3px 8px; }
+.map-tier.passed .map-tier-status { background: var(--mint); }
+.map-reward {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 10px 16px; border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, #2a1166, #4b1d8f 60%, #7a2a6e); color: var(--paper); border: 3px solid var(--sun); max-width: 70ch;
+}
+.map-reward canvas { flex: none; }
+.map-reward a { color: var(--sun); font-weight: 700; }
+.map-reward.won { border-color: var(--mint); }
+.map-rules-box { margin: 0 0 16px; max-width: 70ch; }
+.map-rules-box summary { cursor: pointer; font-weight: 700; }
+.map-tier-stat { background: var(--c, var(--sun)) !important; color: var(--ink) !important; font-weight: 700; }
+.map-wrong.over { opacity: .85; }
+.map-runs li.pass b { color: var(--mint); }
+.map-pass { margin: 6px 0 14px; padding: 14px 18px; border-radius: var(--radius-lg); border: 3px solid var(--ink); }
+.map-pass.yes { background: #d9fff0; color: var(--ink); }
+.map-pass.no { background: #fff4cc; color: var(--ink); }
+.map-pass.legend { background: linear-gradient(120deg, #ffe066, #ffd23f 40%, #ff8fb7); }
+.map-pass p { margin: 0 0 4px; }
+.map-pass-head { font-weight: 800; font-size: 1.15rem; }
+.map-pass-items { display: flex; align-items: center; gap: 16px; margin-top: 10px; }

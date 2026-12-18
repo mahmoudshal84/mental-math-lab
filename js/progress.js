@@ -183,8 +183,45 @@ window.MML = window.MML || {};
     return out.sort((a, b) => a.at - b.at);
   }
 
+  /* MAP Practice with tiers (Dec 2026). progress.map is
+       { v: 2, unlocked (highest tier the student can play, 1-3), tier (the tier picked last),
+         legend (passed Tier 3), legendAt, tiers: { t1, t2, t3 }, last, run, flags }
+     and each tier is { best, bestAt, finished, passedAt, history: [{ wrong, first, at, fast }] }.
+     A tier is passed by finishing it with fewer than MAP_PASS wrong attempts.
+     Saves from before tiers (no v: 2) start over at Tier 1 with a clean history, as the teacher asked;
+     only the guessing flags are kept. */
+  const MAP_TIERS = 3, MAP_PASS = 6, MAP_FLAGS_MAX = 30;
+  const tierKey = (n) => "t" + n;
+  function mapTier(x) {
+    x = x && typeof x === "object" ? x : {};
+    return {
+      best: typeof x.best === "number" ? x.best : null,
+      bestAt: x.bestAt || null,
+      finished: x.finished || 0,
+      passedAt: x.passedAt || null,
+      history: Array.isArray(x.history) ? x.history.filter((h) => h && typeof h.wrong === "number").slice(-MAP_HISTORY_MAX) : [],
+    };
+  }
+  function mapData(m) {
+    m = m && typeof m === "object" ? m : {};
+    const flags = Array.isArray(m.flags) ? m.flags.filter((f) => f && typeof f.at === "number").slice(-MAP_FLAGS_MAX) : [];
+    const v2 = m.v === 2, src = v2 ? m : {};
+    const tiers = {};
+    for (let n = 1; n <= MAP_TIERS; n++) tiers[tierKey(n)] = mapTier(src.tiers && src.tiers[tierKey(n)]);
+    const unlocked = Math.min(MAP_TIERS, Math.max(1, Math.floor(src.unlocked) || 1));
+    return {
+      v: 2, unlocked,
+      tier: Math.min(unlocked, Math.max(1, Math.floor(src.tier) || unlocked)),
+      legend: !!src.legend, legendAt: src.legendAt || null,
+      tiers, last: v2 && src.last && typeof src.last.wrong === "number" ? src.last : null,
+      run: v2 && src.run && typeof src.run === "object" ? src.run : null,
+      flags,
+      wasOld: !v2 && Object.keys(m).some((k) => k !== "flags"), // had pre-tier MAP data (now cleared)
+    };
+  }
+
   MML.progress = {
-    versusText, mapHistory, MAP_HISTORY_MAX,
+    versusText, mapHistory, MAP_HISTORY_MAX, mapData, MAP_TIERS, MAP_PASS, tierKey,
     STAR_MIN, FREE_MISSES, IMPROVE_MIN, fresh, normalize, weekId, prevWeekId, week, improvement,
     starKey, starsFor, starMin, unlocked, totalStars, nextProblem, record, finishLevel, finishArcade, weekArcade, boardEntries, starXp,
   };

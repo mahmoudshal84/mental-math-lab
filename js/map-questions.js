@@ -86,6 +86,7 @@ window.MML = window.MML || {};
     let choices;
     if (q.fixed) {
       choices = q.fixed.slice();
+      if (new Set(choices).size !== choices.length || !choices.includes(q.answer) || choices.some(bad)) return null; // try new numbers
     } else {
       const ansV = numeric(q.answer), seenV = new Set(ansV === null ? [] : [ansV]), picked = [];
       const long = (x) => /\d\.\d{4}/.test(x), ansLong = long(q.answer);
@@ -1309,6 +1310,259 @@ window.MML = window.MML || {};
     }],
   ];
 
+  /* ---------- Tier 3, stages 5-7 (about RIT 255-270): Algebra 1 and early high-school geometry ----------
+     G3[topic] = [stage 5, stage 6, stage 7], each a list of question makers. */
+  const G3 = {};
+  const fact = (n) => (n <= 1 ? 1 : n * fact(n - 1));
+  const nPr = (n, r) => fact(n) / fact(n - r), nCr = (n, r) => nPr(n, r) / fact(r);
+  const rad = (k, n) => (n === 1 ? num(k) : `${k === 1 ? "" : k}√${n}`); // k√n
+  // a√b with b square-free
+  function simpRoot(N) { let k = 1, n = N; for (let f = 2; f * f <= n; f++) while (n % (f * f) === 0) { n /= f * f; k *= f; } return [k, n]; }
+  const quad = (b, c, v = "x") => `${v}²${b ? (b < 0 ? ` − ${b === -1 ? "" : -b}${v}` : ` + ${b === 1 ? "" : b}${v}`) : ""}${c ? (c < 0 ? ` − ${-c}` : ` + ${c}`) : ""}`;
+  const fac = (r) => (r < 0 ? `(x + ${-r})` : `(x − ${r})`); // factor for root r
+  G3.facts = [
+    [() => {
+      let k, n; do { k = rand(2, 9); n = pick([2, 3, 5, 6, 7, 10, 11]); } while (k * k * n > 300);
+      const N = k * k * n;
+      return Q(`Which expression is equal to √${N} in simplest form?`, rad(k, n), [rad(n, k * k) === rad(k, n) ? rad(k + 1, n) : `${n}√${k}`, rad(k * k, n), rad(k, n * 2), `${Math.round(N / 2)}`].filter((w) => w !== rad(k, n)),
+        [`Look for the largest perfect square that divides ${N}: ${k * k}.`, `√${N} = √(${k * k} × ${n}) = √${k * k} × √${n}.`, `√${k * k} = ${k}, so √${N} = ${rad(k, n)}.`], { fill: false });
+    }, () => {
+      const a = pick([2, 3, 5, 6, 8, 12]), b = pick([2, 3, 6, 8, 12, 18, 27, 50]), P = a * b, [k, n] = simpRoot(P);
+      if (n !== 1 && k === 1) return null;
+      return Q(`What is √${a} × √${b} in simplest form?`, rad(k, n), [`√${a + b}`, rad(k + 1, n), `${a * b}`, rad(k, n + 1)].filter((w) => w !== rad(k, n)),
+        [`Multiply under one root: √${a} × √${b} = √${P}.`, n === 1 ? `${P} is a perfect square: √${P} = ${k}.` : `√${P} = √(${k * k} × ${n}) = ${rad(k, n)}.`], { fill: false });
+    }],
+    [() => {
+      const [b, r, p] = pick([[8, 3, 2], [27, 3, 2], [16, 4, 3], [4, 2, 3], [9, 2, 3], [25, 2, 3], [64, 3, 2], [32, 5, 2], [81, 4, 3], [125, 3, 2]]), root = Math.round(b ** (1 / r)), v = root ** p;
+      return Q(`What is the value of ${b}^(${p}/${r})? (That's ${b} raised to the ${p}/${r} power.)`, num(v), [num(r4((b * p) / r)), num(b ** p > 99999 ? v + root : root), num(root * p), num(v * root)].filter((w) => w !== num(v)),
+        [`A fraction exponent ${p}/${r} means: take the ${r === 2 ? "square" : r === 3 ? "cube" : r + "th"} root, then raise to the ${p === 2 ? "2nd" : p === 3 ? "3rd" : p + "th"} power.`, `The ${r === 2 ? "square" : r === 3 ? "cube" : r + "th"} root of ${b} is ${root}.`, `${root}${sup(p)} = ${v}.`]);
+    }, () => {
+      const lo = rand(3, 9), ins = rand(lo * lo + 1, (lo + 1) ** 2 - 1), outs = [rand(2, lo * lo - 1), rand((lo + 1) ** 2 + 1, (lo + 2) ** 2)];
+      const ans = `√${ins}`;
+      return Q(`Which number is between ${lo} and ${lo + 1}?`, ans, [], [`Square the endpoints: ${lo}² = ${lo * lo} and ${lo + 1}² = ${(lo + 1) ** 2}.`, `A square root is between ${lo} and ${lo + 1} when the number under it is between ${lo * lo} and ${(lo + 1) ** 2}.`, `${ins} is, so √${ins} is between ${lo} and ${lo + 1}.`],
+        { fixed: shuffle([ans, `√${outs[0]}`, `√${outs[1]}`, `${lo + 1}.${rand(1, 9)}`]) });
+    }],
+    [() => {
+      let a, b, n; do { n = pick([2, 3, 5, 6, 7]); a = rand(1, 6); b = rand(1, 6); } while (a === b);
+      const plus = Math.random() < 0.5, k = plus ? a + b : a - b;
+      return Q(`What is ${rad(a, n)} ${plus ? "+" : "−"} ${rad(b, n)}?`, k === 0 ? "0" : k < 0 ? MINUS + rad(-k, n) : rad(k, n), [plus ? `${rad(a + b, n * 2).replace(/√\d+$/, "√" + n * 2)}` : rad(a + b, n), plus ? rad(a * b, n) : MINUS + rad(Math.abs(k) + 1, n), plus ? `√${a * a * n + b * b * n}` : `√${Math.abs(a * a * n - b * b * n)}`, rad(Math.abs(k) + 2, n)].filter((w) => w !== (k < 0 ? MINUS + rad(-k, n) : rad(k, n))),
+        [`${rad(a, n)} and ${rad(b, n)} are like terms: they both have √${n}.`, `Combine the numbers in front: ${a} ${plus ? "+" : "−"} ${b} = ${num(k)}.`, `So the answer is ${k < 0 ? MINUS + rad(-k, n) : rad(k, n)}. (You can't add the numbers under the roots.)`], { fill: false });
+    }, () => {
+      const P = pick([1000, 2000, 5000, 500, 4000]), r = pick([10, 20, 5]), t = pick([2, 3]), A = r2(P * (1 + r / 100) ** t);
+      return Q(`${money(P)} is invested at ${r}% interest compounded once a year. How much is in the account after ${t} years?`, money(A, !Number.isInteger(A)),
+        [money(P * (1 + (r * t) / 100), !Number.isInteger(A)), money(r2(P * (r / 100) ** t + P), !Number.isInteger(A)), money(r2(P * (1 + r / 100) ** (t - 1)), !Number.isInteger(A)), money(r2(A + (P * r) / 100), !Number.isInteger(A))],
+        [`Compound interest: A = P(1 + r)ᵗ, so each year the amount is multiplied by ${num(1 + r / 100)}.`, `${money(P)} × ${num(1 + r / 100)}${sup(t)} = ${money(P)} × ${num(r4((1 + r / 100) ** t))}.`, `That's ${money(A)}. Simple interest would only be ${money(P * (1 + (r * t) / 100))}.`]);
+    }],
+  ];
+  G3.integers = [
+    [() => {
+      const a = rand(-8, 9), b = rand(2, 12);
+      return Q(`What are the solutions of |x ${a < 0 ? "+" : "−"} ${Math.abs(a) || 0}| = ${b}?`.replace(" − 0|", "|"), `x = ${num(a + b)} or x = ${num(a - b)}`, [],
+        [`|x − ${par(a)}| = ${b} means x is ${b} units from ${num(a)} on a number line.`, `So x = ${num(a)} + ${b} = ${num(a + b)} or x = ${num(a)} − ${b} = ${num(a - b)}.`],
+        { fixed: shuffle([`x = ${num(a + b)} or x = ${num(a - b)}`, `x = ${num(a + b)} only`, `x = ${num(b - a)} or x = ${num(-a - b)}`, `x = ${num(-(a + b))} or x = ${num(b - a === -(a + b) ? b + a + 1 : -(a - b))}`]) });
+    }],
+    [() => {
+      let p, q; do { p = rand(1, 4); q = rand(2, 5); } while (gcd(p, q) > 1);
+      const c = rand(2, 3), e = pick([2, 3]), A = R((-p) ** 2, q * q), B = (-c) ** e, ans = Rmul(A, [B, 1]);
+      return Q(`What is the value of (${MINUS}${p}/${q})² × (${num(-c)})${sup(e)}?`, Rm(ans), [Rm([-ans[0], ans[1]]), Rm(Rmul(R(-p * p, q * q), [B, 1])) === Rm(ans) ? Rm(Radd(ans, [1, 1])) : Rm(Rmul(R(-p * p, q * q), [B, 1])), Rm(Rmul(R(2 * p, 2 * q), [B, 1])), Rm(Rmul(A, [c * e, 1]))].filter((w, i, a) => w !== Rm(ans) && a.indexOf(w) === i),
+        [`An even power makes a negative positive: (${MINUS}${p}/${q})² = ${p * p}/${q * q}.`, `(${num(-c)})${sup(e)} = ${num(B)}${e % 2 ? " (odd power, so it stays negative)" : ""}.`, `${p * p}/${q * q} × ${par(B)} = ${Rm(ans)}.`], { fill: false });
+    }],
+    [() => {
+      const [n, d] = pick([[3, 4], [2, 3], [2, 5], [3, 5], [4, 3], [5, 2]]), k = rand(1, 4) * n, op = pick(["≥", "≤", ">", "<"]), c = -(k / n) * d;
+      const x = -k / n * d;
+      return Q(`Which inequality is the solution to (${MINUS}${n}/${d})x ${op} ${num(k)}?`, `x ${FLIP[op]} ${num((-k * d) / n)}`, [`x ${op} ${num((-k * d) / n)}`, `x ${FLIP[op]} ${num((k * d) / n)}`, `x ${op} ${num(r2((-k * n) / d))}`].filter((w, i, a) => w !== `x ${FLIP[op]} ${num((-k * d) / n)}` && a.indexOf(w) === i),
+        [`Multiply both sides by ${MINUS}${d}/${n}, the reciprocal of ${MINUS}${n}/${d}.`, `${num(k)} × (${MINUS}${d}/${n}) = ${num((-k * d) / n)}.`, `Multiplying by a negative number flips the inequality: ${op} becomes ${FLIP[op]}. So x ${FLIP[op]} ${num((-k * d) / n)}.`], { fill: false });
+    }],
+  ];
+  G3.fdp = [
+    [() => {
+      let p, O, N; do { p = pick([20, 25, 50, 40, 10, 15]); O = rand(4, 40) * 4; N = (O * (100 + p)) / 100; } while (!Number.isInteger(N));
+      return Q(`After a ${p}% increase, a concert ticket costs ${money(N)}. What was the price before the increase?`, money(O), [money(r2(N * (1 - p / 100)), true), money(N - p), money(r2(N / (1 + p / 10))), money(O + 2)],
+        [`The new price is ${100 + p}% of the old price: ${num(1 + p / 100)} × old = ${N}.`, `Old price = ${N} ÷ ${num(1 + p / 100)} = ${money(O)}.`, `Taking ${p}% off ${money(N)} doesn't work, because the ${p}% was of the smaller price.`]);
+    }],
+    [() => {
+      const p = pick([10, 20, 30, 50, 25]), down = Math.random() < 0.5, f = (100 + (down ? -p : p)) * (100 + (down ? p : -p)) / 100, ch = r2(f - 100);
+      return Q(`A town's population ${down ? "decreased" : "increased"} by ${p}% one year and then ${down ? "increased" : "decreased"} by ${p}% the next year. What was the overall percent change?`, `${num(-ch)}% decrease`,
+        [`No change`, `${p}% decrease`, `${num(-ch)}% increase`, `${num((p * p) / 50)}% decrease`].filter((w) => w !== `${num(-ch)}% decrease`),
+        [`Try a population of 100.`, down ? `Down ${p}%: 100 → ${100 - p}. Up ${p}% of ${100 - p}: ${100 - p} + ${num(((100 - p) * p) / 100)} = ${num(f)}.` : `Up ${p}%: 100 → ${100 + p}. Down ${p}% of ${100 + p}: ${100 + p} − ${num(((100 + p) * p) / 100)} = ${num(f)}.`,
+          `${num(f)} is ${num(-ch)} less than 100, so it's a ${num(-ch)}% decrease. The second change is a percent of a different number, so they don't cancel out.`], { fill: false });
+    }],
+    [() => {
+      const P = pick([800, 1000, 1200, 1500, 2000, 2400]), r = pick([25, 20, 10, 50]), t = pick([2, 3]), V = r2(P * (1 - r / 100) ** t);
+      if (!Number.isInteger(V * 100)) return null;
+      return Q(`A laptop bought for ${money(P)} loses ${r}% of its value every year. What is it worth after ${t} years?`, money(V, !Number.isInteger(V)),
+        [money(P * (1 - (r * t) / 100), !Number.isInteger(V)), money(r2(P * (r / 100) ** t), !Number.isInteger(V)), money(r2(P * (1 - r / 100) ** (t - 1)), !Number.isInteger(V)), money(r2(P - P * (1 - r / 100) ** t), !Number.isInteger(V))],
+        [`Each year it keeps ${100 - r}% of its value, so multiply by ${num(1 - r / 100)} each year.`, `${money(P)} × ${num(1 - r / 100)}${sup(t)} = ${money(V)}.`, `Taking ${r * t}% off once would give ${money(P * (1 - (r * t) / 100))}, which is too low.`]);
+    }],
+  ];
+  G3.ratios = [
+    [() => {
+      const s = pick([30, 45, 40, 50, 36, 60]), p = pick([12, 15, 18, 20, 24, 10]), T = pick([200, 240, 300, 360, 120, 480]), mins = (T / p) * s / 60;
+      if (!Number.isInteger(mins * 4)) return null;
+      return Q(`A printer prints ${p} pages in ${s} seconds. At this rate, how many minutes does it take to print ${T} pages?`, `${num(mins)} minutes`,
+        [`${num((T / p) * s)} minutes`, `${num(r2((T * s) / p / 100))} minutes`, `${num(r2(T / p))} minutes`, `${num(mins * 2)} minutes`],
+        [`Seconds per page: ${s} ÷ ${p} = ${num(r4(s / p))}.`, `${T} pages: ${T} × ${num(r4(s / p))} = ${num((T / p) * s)} seconds.`, `${num((T / p) * s)} ÷ 60 = ${num(mins)} minutes.`]);
+    }],
+    [() => {
+      let x1, y1, x2; do { x1 = rand(2, 12); const k = pick([1.5, 2.5, 0.75, 3, 1.25, 4]); y1 = r4(k * x1); x2 = rand(2, 20); } while (!Number.isInteger(y1) || x1 === x2 || !Number.isInteger(r4((y1 / x1) * x2 * 2)));
+      const y2 = r4((y1 / x1) * x2);
+      return Q(`y varies directly with x. When x = ${x1}, y = ${y1}. What is y when x = ${x2}?`, num(y2), [num(r4((x1 * y1) / x2)), num(y1 + x2 - x1), num(r4(x2 / (y1 / x1))), num(y2 + 1)],
+        [`Direct variation: y = kx.`, `k = ${y1} ÷ ${x1} = ${num(r4(y1 / x1))}.`, `y = ${num(r4(y1 / x1))} × ${x2} = ${num(y2)}.`]);
+    }],
+    [() => {
+      let x1, y1, x2; do { x1 = rand(2, 12); y1 = rand(2, 12); x2 = rand(2, 16); } while (x1 === x2 || (x1 * y1) % x2);
+      const y2 = (x1 * y1) / x2;
+      return Q(`y varies inversely with x. When x = ${x1}, y = ${y1}. What is y when x = ${x2}?`, num(y2), [num(r4((y1 / x1) * x2)), num(y1 - (x2 - x1)), num(x1 * y1), num(y2 + 1)].filter((w) => w !== num(y2)),
+        [`Inverse variation: x × y stays the same.`, `${x1} × ${y1} = ${x1 * y1}.`, `So ${x2} × y = ${x1 * y1}, and y = ${x1 * y1} ÷ ${x2} = ${num(y2)}.`]);
+    }],
+  ];
+  G3.exponents = [
+    [() => {
+      const a = rand(1, 4), b = rand(1, 4), c = rand(1, 4), d = rand(1, 4), ex = -a - c, ey = b + d;
+      const show = (e, v) => (e === 1 ? v : `${v}${sup(e)}`), ans = `${show(ey, "y")}/${show(-ex, "x")}`;
+      return Q(`Which expression is equal to (x${sup(-a)}y${sup(b)}) ÷ (x${sup(c)}y${sup(-d)})?`, ans, [`${show(Math.abs(b - d) || 1, "y")}/${show(Math.abs(c - a) || 1, "x")}`, `${show(ey, "x")}/${show(-ex, "y")}`, `x${sup(c - a || 1)}y${sup(ey)}`].filter((w) => w !== ans),
+        [`Dividing: subtract exponents. x: ${num(-a)} − ${c} = ${num(ex)}. y: ${b} − (${num(-d)}) = ${ey}.`, `So it's x${sup(ex)}y${sup(ey)}.`, `A negative exponent moves x to the bottom: ${ans}.`], { fill: false });
+    }],
+    [() => {
+      const a = rand(2, 5), b = pick([2, 3]), x = rand(2, 4), v = a * b ** x;
+      return Q(`What is f(${x}) if f(x) = ${a} · ${b}ˣ?`, num(v), [num((a * b) ** x), num(a * b * x), num(a + b ** x), num(a * b ** (x - 1))].filter((w) => w !== num(v)),
+        [`Put ${x} in for x: f(${x}) = ${a} · ${b}${sup(x)}.`, `Exponent first: ${b}${sup(x)} = ${b ** x}.`, `Then multiply: ${a} × ${b ** x} = ${v}. (Don't multiply ${a} × ${b} first.)`]);
+    }],
+    [() => {
+      const P = pick([500, 1200, 800, 2000]), grow = Math.random() < 0.5, r = pick([5, 8, 12, 15, 20, 3]), b = num(1 + (grow ? r : -r) / 100);
+      const ans = `${grow ? "Grows" : "Decays"} by ${r}% each year`;
+      return Q(`The function y = ${num(P)}(${b})ᵗ models a population after t years. What does it show?`, ans, [],
+        [`In y = a(b)ᵗ, b is the growth factor.`, grow ? `${b} = 1 + ${num(r / 100)}, so each year the population keeps 100% and adds ${r}%.` : `${b} = 1 − ${num(r / 100)}, so each year the population keeps ${100 - r}% and loses ${r}%.`],
+        { fixed: shuffle([ans, `${grow ? "Decays" : "Grows"} by ${r}% each year`, `${grow ? "Grows" : "Decays"} by ${grow ? 100 + r : 100 - r}% each year`, `${grow ? "Grows" : "Decays"} by ${b} each year`]) });
+    }],
+  ];
+  G3.equations = [
+    [() => {
+      let a, b; do { a = rand(-9, 9); b = rand(-9, 9); } while (!a || !b || a === -b);
+      const B = a + b, Cc = a * b, f = (k) => (k < 0 ? `(x − ${-k})` : `(x + ${k})`);
+      return Q(`Which expression is equal to ${f(a)}${f(b)}?`, quad(B, Cc), [quad(0, Cc), quad(B, a + b === Cc ? Cc + 1 : a + b), quad(a * b, B), quad(-B, Cc)].filter((w, i, arr) => w !== quad(B, Cc) && arr.indexOf(w) === i),
+        [`Multiply each term in the first by each term in the second (FOIL).`, `x · x = x², x · ${par(b)} + ${par(a)} · x = ${coef(B)}, and ${par(a)} · ${par(b)} = ${num(Cc)}.`, `So it's ${quad(B, Cc)}.`], { fill: false });
+    }, () => {
+      const [f, solve, ans, w] = pick([["A = ½bh", "h", "h = 2A/b", ["h = A/(2b)", "h = 2Ab", "h = A − ½b"]], ["P = 2l + 2w", "w", "w = (P − 2l)/2", ["w = P − 2l", "w = (P − l)/2", "w = P/2 − 2l"]], ["d = rt", "t", "t = d/r", ["t = dr", "t = r/d", "t = d − r"]], ["V = lwh", "w", "w = V/(lh)", ["w = Vlh", "w = V − lh", "w = lh/V"]], ["y = mx + b", "x", "x = (y − b)/m", ["x = y/m − b", "x = (y + b)/m", "x = m(y − b)"]]]);
+      return Q(`Solve the formula ${f} for ${solve}.`, ans, [], [`Get ${solve} by itself by undoing each operation on it, in reverse order.`, `The result is ${ans}.`], { fixed: shuffle([ans, ...w]) });
+    }],
+    [() => {
+      let m, n; do { m = rand(-8, 8); n = rand(-8, 8); } while (!m || !n || m === n || m === -n);
+      const B = -(m + n), Cc = m * n;
+      return Q(`Which shows ${quad(B, Cc)} factored?`, `${fac(m)}${fac(n)}`, [`${fac(-m)}${fac(-n)}`, `${fac(m)}${fac(-n)}`, `${fac(-m)}${fac(n)}`].filter((w) => w !== `${fac(m)}${fac(n)}` && w !== `${fac(n)}${fac(m)}`),
+        [`Find two numbers that multiply to ${num(Cc)} and add to ${num(B)}.`, `${num(-m)} × ${num(-n)} = ${num(Cc)} and ${num(-m)} + ${num(-n)} = ${num(B)}.`, `So it's ${fac(m)}${fac(n)}.`], { fill: false });
+    }, () => {
+      let m, n; do { m = rand(-9, 9); n = rand(-9, 9); } while (m === n || !m && !n);
+      const B = -(m + n), Cc = m * n, ans = `x = ${num(Math.min(m, n))} or x = ${num(Math.max(m, n))}`;
+      return Q(`What are the solutions of ${quad(B, Cc)} = 0?`, ans, [],
+        [`Factor: ${quad(B, Cc)} = ${fac(m)}${fac(n)}.`, `A product is 0 only when one factor is 0: ${fac(m)} = 0 or ${fac(n)} = 0.`, `So ${ans}.`],
+        { fixed: shuffle([ans, `x = ${num(-Math.max(m, n))} or x = ${num(-Math.min(m, n))}`, `x = ${num(Cc)} or x = ${num(B)}`, `x = ${num(Math.max(m, n))} only`]) });
+    }],
+    [() => {
+      const a = rand(1, 4), b = rand(-6, 6), c = rand(-8, 8), x = pick([-4, -3, -2, -1, 2, 3, 4]), v = a * x * x + b * x + c;
+      const show = `${a === 1 ? "" : a}x²${b ? (b < 0 ? ` − ${-b === 1 ? "" : -b}x` : ` + ${b === 1 ? "" : b}x`) : ""}${c ? (c < 0 ? ` − ${-c}` : ` + ${c}`) : ""}`;
+      return Q(`If f(x) = ${show}, what is f(${num(x)})?`, num(v), [num(a * -x * x + b * x + c), num((a * x) ** 2 + b * x + c) === num(v) ? num(v + 2) : num((a * x) ** 2 + b * x + c), num(a * x * x - b * x + c), num(v - 2 * c || v + 4)].filter((w, i, arr) => w !== num(v) && arr.indexOf(w) === i),
+        [`Put ${num(x)} in for every x: f(${num(x)}) = ${a === 1 ? "" : a}(${num(x)})² ${b < 0 ? "−" : "+"} ${Math.abs(b)}(${num(x)}) ${c < 0 ? "−" : "+"} ${Math.abs(c)}.`, `(${num(x)})² = ${x * x}${x < 0 ? " (squaring makes it positive)" : ""}.`, `${a * x * x} ${b * x < 0 ? "−" : "+"} ${Math.abs(b * x)} ${c < 0 ? "−" : "+"} ${Math.abs(c)} = ${num(v)}.`]);
+    }, () => {
+      let n, d; do { n = rand(-5, 5); d = rand(1, 5); } while (!n || gcd(Math.abs(n), d) > 1);
+      const m = R(n, d), perp = R(-d, n), b = rand(-6, 6), ms = d === 1 ? num(n) : `${n < 0 ? MINUS : ""}${Math.abs(n)}/${d}`;
+      return Q(`What is the slope of a line perpendicular to y = ${d === 1 ? coef(n) : `(${ms})x`}${b ? signed(b) : ""}?`, Rs(perp), [Rs(m), Rs([-m[0], m[1]]), Rs(R(d, n))].filter((w, i, a) => w !== Rs(perp) && a.indexOf(w) === i),
+        [`Perpendicular lines have slopes that are opposite reciprocals: multiply to −1.`, `The slope here is ${Rs(m)}. Flip it and change the sign: ${Rs(perp)}.`, `Check: ${Rs(m)} × ${Rs(perp)} = −1.`], { fill: false });
+    }, () => {
+      const h = rand(-5, 5), k = rand(-8, 6), B = -2 * h, Cc = h * h + k;
+      return Q(`What is the vertex of the parabola y = ${quad(B, Cc)}?`, pt(h, k), [pt(-h, k), pt(h, Cc), pt(h, -k), pt(B, Cc)].filter((w, i, a) => w !== pt(h, k) && a.indexOf(w) === i),
+        [`The x-value of the vertex is x = −b ÷ (2a) = ${num(-B)} ÷ 2 = ${num(h)}.`, `Put it back in: y = (${num(h)})² ${B < 0 ? "−" : "+"} ${Math.abs(B)}(${num(h)}) ${Cc < 0 ? "−" : "+"} ${Math.abs(Cc)} = ${num(k)}.`, `The vertex is ${pt(h, k)}.`], { fill: false });
+    }],
+  ];
+  G3.geometry = [
+    [() => {
+      const s = rand(2, 12), [, U] = pick(UNITS), kind = Math.random() < 0.5;
+      if (kind) return Q(`A 45°-45°-90° triangle has legs that are each ${s} ${U} long. How long is the hypotenuse?`, `${rad(s, 2)} ${U}`, [`${2 * s} ${U}`, `${rad(s, 3)} ${U}`, `${s * s} ${U}`, `${rad(2 * s, 2)} ${U}`],
+        [`In a 45°-45°-90° triangle, the hypotenuse is √2 times a leg.`, `Check with the Pythagorean theorem: ${s}² + ${s}² = ${2 * s * s}, and √${2 * s * s} = ${rad(s, 2)}.`, `The hypotenuse is ${rad(s, 2)} ${U}.`], { fill: false });
+      return Q(`In a 30°-60°-90° triangle, the shortest side is ${s} ${U}. How long is the hypotenuse?`, `${2 * s} ${U}`, [`${rad(s, 3)} ${U}`, `${rad(s, 2)} ${U}`, `${3 * s} ${U}`, `${rad(2 * s, 3)} ${U}`],
+        [`In a 30°-60°-90° triangle, the sides are in the ratio 1 : √3 : 2.`, `The hypotenuse is twice the shortest side: 2 × ${s} = ${2 * s} ${U}.`], { fill: false });
+    }, () => {
+      const r = rand(2, 7), h = rand(3, 12), [u, U] = pick(UNITS), SA = r4(2 * PI * r * r + 2 * PI * r * h), sq = sqU(U);
+      return Q(`Use 3.14 for π. What is the surface area of the cylinder?`, sq(SA), [sq(r4(2 * PI * r * h)), sq(r4(PI * r * r * h)), sq(r4(PI * r * r + 2 * PI * r * h)), sq(r4(2 * PI * r * r + PI * r * h))],
+        [`Surface area = 2 circles + the curved side. The curved side unrolls into a rectangle.`, `Circles: 2 × 3.14 × ${r} × ${r} = ${num(r4(2 * PI * r * r))}. Side: 2 × 3.14 × ${r} × ${h} = ${num(r4(2 * PI * r * h))}.`, `Total: ${num(SA)} square ${U}.`],
+        { figure: figCyl(`${r} ${u}`, `${h} ${u}`, "r") });
+    }],
+    [() => {
+      let x1, y1, x2, y2, D; do { x1 = rand(-5, 4); y1 = rand(-5, 4); x2 = rand(-5, 6); y2 = rand(-5, 6); D = (x2 - x1) ** 2 + (y2 - y1) ** 2; } while (x1 === x2 || y1 === y2 || Number.isInteger(Math.sqrt(D)));
+      const [k, n] = simpRoot(D), ans = rad(k, n);
+      return Q(`What is the distance between ${pt(x1, y1)} and ${pt(x2, y2)}?`, ans, [`${Math.abs(x2 - x1) + Math.abs(y2 - y1)}`, `${D}`, `√${(x2 + x1) ** 2 + (y2 + y1) ** 2 === D ? D + 2 : (x2 + x1) ** 2 + (y2 + y1) ** 2}`, k > 1 ? `√${n * k}` : `√${D + 1}`].filter((w) => w !== ans),
+        [`Distance formula: d = √((x₂ − x₁)² + (y₂ − y₁)²).`, `(${num(x2)} − ${par(x1)})² + (${num(y2)} − ${par(y1)})² = ${(x2 - x1) ** 2} + ${(y2 - y1) ** 2} = ${D}.`, `d = √${D}${k > 1 ? ` = ${ans}` : ""}.`], { fill: false });
+    }, () => {
+      let x1, y1, x2, y2; do { x1 = rand(-8, 8); y1 = rand(-8, 8); x2 = rand(-8, 8); y2 = rand(-8, 8); } while ((x1 + x2) % 2 || (y1 + y2) % 2 || x1 === x2 || y1 === y2);
+      const M = pt((x1 + x2) / 2, (y1 + y2) / 2);
+      return Q(`What is the midpoint of the segment from ${pt(x1, y1)} to ${pt(x2, y2)}?`, M, [pt((x2 - x1) / 2, (y2 - y1) / 2), pt(x1 + x2, y1 + y2), pt((y1 + y2) / 2, (x1 + x2) / 2)].filter((w, i, a) => w !== M && a.indexOf(w) === i),
+        [`The midpoint averages the x's and the y's.`, `x: (${num(x1)} + ${par(x2)}) ÷ 2 = ${num((x1 + x2) / 2)}. y: (${num(y1)} + ${par(y2)}) ÷ 2 = ${num((y1 + y2) / 2)}.`, `The midpoint is ${M}.`], { fill: false });
+    }],
+    [() => {
+      const k = pick([2, 3, 0.5, 4, 1.5]), V = pick([8, 10, 12, 16, 20, 24, 40]), nV = r4(V * k ** 3), [, U] = pick(UNITS), cu = cuU(U);
+      return Q(`A box has a volume of ${V} cubic ${U}. Every edge is multiplied by ${num(k)} to make a bigger box. What is the new volume?`.replace("bigger", k < 1 ? "smaller" : "bigger"), cu(nV),
+        [cu(r4(V * k)), cu(r4(V * k * k)), cu(r4(V * 3 * k)), cu(r4(V + k ** 3))],
+        [`Volume uses three lengths, so it's multiplied by the scale factor three times.`, `${num(k)}³ = ${num(r4(k ** 3))}.`, `${V} × ${num(r4(k ** 3))} = ${num(nV)} cubic ${U}.`]);
+    }, () => {
+      const [a, b, c, d] = pick([[3, 4, 12, 13], [2, 3, 6, 7], [1, 4, 8, 9], [2, 6, 9, 11], [4, 4, 7, 9], [6, 6, 7, 11], [2, 10, 11, 15]]), [, U] = pick(UNITS);
+      return Q(`A box is ${a} ${U} by ${b} ${U} by ${c} ${U}. How long is the diagonal from one bottom corner to the opposite top corner?`, `${d} ${U}`,
+        [`${a + b + c} ${U}`, `${num(r2(Math.sqrt(a * a + b * b)))} ${U}`, `${d * d} ${U}`, `${d + 1} ${U}`],
+        [`Use the Pythagorean theorem in 3D: d² = ${a}² + ${b}² + ${c}².`, `${a * a} + ${b * b} + ${c * c} = ${d * d}.`, `d = √${d * d} = ${d} ${U}.`]);
+    }, () => {
+      let r, ang, A; do { r = rand(2, 10); ang = pick([90, 60, 120, 45, 180, 30, 72, 36]); A = r4((ang / 360) * PI * r * r); } while (!Number.isInteger(r4(A * 100)));
+      const [, U] = pick(UNITS), sq = sqU(U);
+      return Q(`A pizza slice is a sector of a circle with radius ${r} ${U} and a central angle of ${ang}°. Use 3.14 for π. What is the area of the slice?`, sq(A),
+        [sq(r4(PI * r * r)), sq(r4((ang / 360) * 2 * PI * r)), sq(r4((ang / 180) * PI * r * r)), sq(r4((ang / 360) * PI * r))].filter((w) => w !== sq(A)),
+        [`The slice is ${ang}/360 = ${Rs(R(ang, 360))} of the whole circle.`, `Whole circle: 3.14 × ${r} × ${r} = ${num(r4(PI * r * r))}.`, `${Rs(R(ang, 360))} × ${num(r4(PI * r * r))} = ${num(A)} square ${U}.`]);
+    }],
+  ];
+  G3.data = [
+    [() => {
+      const n = rand(4, 7);
+      return Q(`In how many different orders can ${n} students line up?`, num(fact(n)), [num(n * n), num(n * (n + 1) / 2), num(fact(n - 1)), num(2 ** n)].filter((w) => w !== num(fact(n))),
+        [`There are ${n} choices for first, ${n - 1} for second, and so on.`, `${Array.from({ length: n }, (_, i) => n - i).join(" × ")} = ${num(fact(n))}.`]);
+    }, () => {
+      const n = rand(6, 10), r = 3;
+      return Q(`${n} runners are in a race. In how many ways can 1st, 2nd, and 3rd place be awarded?`, num(nPr(n, r)), [num(nCr(n, r)), num(n * 3), num(n ** 3), num(fact(n))].filter((w) => w !== num(nPr(n, r))),
+        [`Order matters: 1st, 2nd, and 3rd are different prizes.`, `${n} choices for 1st, then ${n - 1} for 2nd, then ${n - 2} for 3rd.`, `${n} × ${n - 1} × ${n - 2} = ${nPr(n, r)}.`]);
+    }],
+    [() => {
+      const n = rand(5, 9), r = pick([2, 3]);
+      const [thing, set] = pick([["toppings", "pizza"], ["books", "reading list"], ["students", "committee"]]);
+      return Q(`You choose ${r} of ${n} different ${thing} for a ${set}. Order doesn't matter. How many different choices are there?`, num(nCr(n, r)), [num(nPr(n, r)), num(n * r), num(nCr(n, r) * 2) === num(nPr(n, r)) ? num(nCr(n, r) + n) : num(nCr(n, r) * 2), num(fact(n))].filter((w) => w !== num(nCr(n, r))),
+        [`If order mattered, there would be ${Array.from({ length: r }, (_, i) => n - i).join(" × ")} = ${nPr(n, r)} ways.`, `Each group of ${r} gets counted ${fact(r)} times that way (${r === 2 ? "2 × 1" : "3 × 2 × 1"} orders), so divide.`, `${nPr(n, r)} ÷ ${fact(r)} = ${nCr(n, r)}.`]);
+    }, () => {
+      let a, b, c, d; do { a = rand(5, 25); b = rand(5, 25); c = rand(5, 25); d = rand(5, 25); } while (gcd(a, a + c) === 1 && Math.random() < 0.6);
+      const [r1, r2n, c1, c2] = pick([["Plays a sport", "No sport", "Has a pet", "No pet"], ["7th grade", "8th grade", "Likes math", "Doesn't"], ["Walks", "Rides", "Before 8 a.m.", "After 8 a.m."]]);
+      const P = R(a, a + c);
+      return Q(`Use the two-way table. A student who is "${c1}" is picked at random. What is the probability the student is also "${r1}"?`, Rs(P),
+        [Rs(R(a, a + b + c + d)), Rs(R(a, a + b)), Rs(R(c, a + c)), Rs(R(a + c, a + b + c + d))].filter((w, i, arr) => w !== Rs(P) && arr.indexOf(w) === i),
+        [`Only look at the "${c1}" column: ${a} + ${c} = ${a + c} students.`, `${a} of them are "${r1}".`, `P = ${a}/${a + c}${Rs(P) !== `${a}/${a + c}` ? ` = ${Rs(P)}` : ""}.`],
+        { figure: table([["", c1, c2, "Total"], [r1, String(a), String(b), String(a + b)], [r2n, String(c), String(d), String(c + d)], ["Total", String(a + c), String(b + d), String(a + b + c + d)]]), fill: false });
+    }],
+    [() => {
+      const m = pick([2.5, 4, 1.5, 3, 12, 0.8]), b = rand(5, 40);
+      const [xl, yl, one, up] = pick([["hours of practice", "points scored", "hour of practice", `about ${num(m)} more points are scored`],
+        ["years since 2010", "price in dollars", "year", `the price goes up by about $${num(m)}`], ["temperature in °F", "ice creams sold", "degree warmer", `about ${num(m)} more ice creams are sold`]]);
+      const ans = `For each 1 more ${one}, ${up}`;
+      return Q(`The line of best fit for a scatter plot of ${xl} (x) and ${yl} (y) is y = ${num(m)}x + ${b}. What does the slope mean?`, ans, [],
+        [`The slope of a line of best fit is the predicted change in y for each 1-unit increase in x.`, `Here the slope is ${num(m)}, so ${up} for each 1 more ${one}.`, `The ${b} is the predicted y when x is 0.`],
+        { fixed: shuffle([ans, `When x is 0, y is ${num(m)}`, `For each 1 more in y, x goes up by ${num(m)}`, `Every point is exactly ${num(m)} units from the line`]) });
+    }, () => {
+      let win, P, cost, EV; do { win = pick([10, 20, 5, 12, 25]); P = pick([[1, 4], [1, 5], [1, 10], [3, 10], [2, 5]]); cost = pick([2, 3, 1, 4]); EV = r2((P[0] / P[1]) * win - cost); } while (!EV);
+      return Q(`A game costs $${cost} to play. You win $${win} with probability ${P[0]}/${P[1]}, and nothing otherwise. What is the expected value of playing once (winnings minus cost)?`, money(EV, true),
+        [money(r2((P[0] / P[1]) * win), true), money(win - cost, true), money(r2(-EV), true), money(r2((P[0] / P[1]) * (win - cost)), true)].filter((w) => w !== money(EV, true)),
+        [`Expected winnings = probability × prize: ${P[0]}/${P[1]} × $${win} = ${money(r2((P[0] / P[1]) * win), true)}.`, `Subtract the cost: ${money(r2((P[0] / P[1]) * win), true)} − $${cost} = ${money(EV, true)}.`, EV < 0 ? `On average you lose money each time you play.` : `On average you come out ahead.`]);
+    }, () => {
+      let d; do { d = Array.from({ length: 5 }, () => rand(10, 40)); } while (sum(d) % 5);
+      const add = rand(3, 10), mean = sum(d) / 5, s = d.slice().sort((x, y) => x - y), med = s[2], rng = s[4] - s[0], which = pick(["mean", "median", "range"]);
+      const [old, nw] = which === "mean" ? [mean, mean + add] : which === "median" ? [med, med + add] : [rng, rng];
+      return Q(`A data set is ${d.join(", ")}. Its ${which} is ${old}. If ${add} is added to every value, what is the new ${which}?`, num(nw), [num(old), num(old + add) === num(nw) ? num(old + 5 * add) : num(old + add), num(old * add), num(old + 2 * add)].filter((w, i, a) => w !== num(nw) && a.indexOf(w) === i),
+        [`Adding the same number to every value shifts the whole data set.`, which === "range" ? `The greatest and least values both go up by ${add}, so the distance between them stays the same: the range is still ${rng}.` : `The ${which} moves by the same amount: ${old} + ${add} = ${nw}.`]);
+    }],
+  ];
+  const CALC3_NEW = ["fdp:5", "fdp:6", "fdp:7", "facts:7:1", "ratios:5", "ratios:6", "ratios:7", "geometry:5:1", "geometry:7", "data:6:1", "data:7:1"];
+
   /* ---------- Building a run ---------- */
   // Dec 2026: the 42 questions follow MAP's 4 instructional areas. Operations & Algebraic Thinking 11
   // (Equations 7, Exponents 4), Geometry 11, Statistics & Probability 11, and Real & Complex Number
@@ -1323,7 +1577,8 @@ window.MML = window.MML || {};
   }
   // A list of 42 [topic, stage, variant]. Same topic never twice in a row; a topic that appears twice
   // in a stage gets two different kinds of question.
-  function plan() {
+  function plan(tier = 3) {
+    const G = bank(tier);
     for (let attempt = 0; attempt < 500; attempt++) {
       const st = Array.from({ length: STAGES + 1 }, () => []);
       for (const t of ORDER) {
@@ -1356,15 +1611,16 @@ window.MML = window.MML || {};
       }
       if (ok && list.length === TOTAL) return list;
     }
-    throw new Error("Couldn't build a MAP Practice run.");
+    throw new Error(`Couldn't build a Tier ${tier} MAP Practice run.`);
   }
 
-  function generate(topic, stage, v) {
-    const list = G[topic][stage];
+  // tier defaults to 3, so an old cached map.js (from before tiers) still gets questions
+  function generate(topic, stage, v, tier = 3) {
+    const list = bank(tier)[topic][stage];
     if (v == null || !list[v]) v = Math.floor(Math.random() * list.length);
     for (let i = 0; i < 80; i++) {
       const raw = list[v](), q = raw && finalize(raw);
-      if (q) return Object.assign(q, { topic, stage, v, label: LABELS[topic] });
+      if (q) return Object.assign(q, { topic, stage, v, tier, label: LABELS[topic] });
     }
     throw new Error(`Couldn't make a ${topic} question.`);
   }
@@ -1372,7 +1628,7 @@ window.MML = window.MML || {};
   function twin(q) {
     let t;
     for (let i = 0; i < 40; i++) {
-      t = generate(q.topic, q.stage, q.v);
+      t = generate(q.topic, q.stage, q.v, q.tier || 3);
       if (t.prompt + t.figure !== q.prompt + q.figure && t.answer !== q.answer) break;
     }
     t.twin = true;
@@ -1382,16 +1638,43 @@ window.MML = window.MML || {};
   // Questions that show the calculator: word problems and applied questions, where the skill isn't the
   // arithmetic itself. No calculator when the question tests a computation or number skill: rational number
   // operations, fraction arithmetic, estimation, exponents and scientific notation, and solving equations.
-  // Keys are "topic:stage" (every variant) or "topic:stage:variant". Rewritten Dec 2026 with the new questions.
-  const CALC = new Set([
-    "facts:4:0", "facts:7",
-    "fdp:1", "fdp:2", "fdp:3", "fdp:4", "fdp:5", "fdp:6", "fdp:7",
-    "ratios:2", "ratios:3", "ratios:5:1", "ratios:6", "ratios:7",
-    "equations:4:1", "equations:5:2", "equations:6:2", "equations:7:2",
-    "geometry:1", "geometry:2", "geometry:3", "geometry:4", "geometry:5", "geometry:6", "geometry:7:1", "geometry:7:2", "geometry:7:3",
-    "data:1", "data:2", "data:3", "data:4", "data:5", "data:6", "data:7",
-  ]);
-  const calcAllowed = (q) => !!q && (CALC.has(`${q.topic}:${q.stage}`) || CALC.has(`${q.topic}:${q.stage}:${q.v}`));
+  // Keys are "topic:stage" (every variant) or "topic:stage:variant", one list per tier. Tiers 1 and 2 add
+  // their lists in their own files (map-tier1.js, map-tier2.js).
+  const CALC = {
+    3: new Set([
+      // Stages 1-4 are the Dec 16, 2026 test's stages 4-7
+      "facts:1:0", "facts:4",
+      "fdp:1", "fdp:2", "fdp:3", "fdp:4",
+      "ratios:2:1", "ratios:3", "ratios:4",
+      "equations:1:1", "equations:2:2", "equations:3:2", "equations:4:2",
+      "geometry:1", "geometry:2", "geometry:3", "geometry:4:1", "geometry:4:2", "geometry:4:3",
+      "data:1", "data:2", "data:3", "data:4",
+      ...CALC3_NEW,
+    ]),
+  };
+  const calcAllowed = (q) => { const c = q && CALC[q.tier || 3]; return !!c && (c.has(`${q.topic}:${q.stage}`) || c.has(`${q.topic}:${q.stage}:${q.v}`)); };
 
-  MML.mapQuestions = { TOTAL, STAGES, PER_STAGE, ORDER, LABELS, plan, generate, twin, calcAllowed, _G: G };
+  /* ---------- Tiers (Dec 2026) ----------
+     Tier 1 is about RIT 200-220, Tier 2 about 215-235, Tier 3 about 235-270. Each tier has 7 stages for every
+     topic. Tier 3's stages 1-4 are the Dec 16, 2026 test's stages 4-7; its stages 5-7 are G3 above. */
+  const BANKS = { 3: Object.fromEntries(ORDER.map((t) => [t, [null, G[t][4], G[t][5], G[t][6], G[t][7], ...G3[t]]])) };
+  function bank(tier) {
+    const b = BANKS[tier];
+    if (!b) throw new Error(`MAP Practice Tier ${tier} isn't loaded.`);
+    return b;
+  }
+  // map-tier1.js and map-tier2.js call this with a function that gets the helpers and returns { topic: [null, stage 1, ..., stage 7] }
+  function addTier(n, make, calc) {
+    BANKS[n] = make(KIT);
+    CALC[n] = new Set(calc || []);
+  }
+  const hasTier = (n) => !!BANKS[n];
+  const KIT = {
+    MINUS, rand, pick, shuffle, r2, r4, gcd, lcm, num, money, frac, sup, par, coef, signed, units, name, factors, multiples, Q, numeric,
+    INK, esc, txt, line, poly, svg, rightMark, figRect, figTriangle, figL, figPrism, figCircle, figRight, figTriAngles, figLine, figGrid, figBar, figDot, figBox,
+    figSpinner, table, pt2, angLab, figTrap, figX, figParallel, figExt, figCyl, figCone, figSphere, figQ1, figGridLine, figBox2, figHist, figScatter,
+    R, Radd, Rsub, Rmul, Rdiv, Rs, Rp, mixed, Rm, cups, sci, deg, sqU, cuU, lnU, pt, lineEq, DEN, UNITS, PI, FLIP,
+  };
+
+  MML.mapQuestions = { TOTAL, STAGES, PER_STAGE, ORDER, LABELS, TIERS: 3, plan, generate, twin, calcAllowed, addTier, hasTier, bank, _G: G };
 })(window.MML);

@@ -509,6 +509,7 @@ window.MML = window.MML || {};
       mapBest: pr.map && typeof pr.map.best === "number" ? pr.map.best : null,
       mapHistory: PR.mapHistory ? PR.mapHistory(pr.map) : [],
       mapFlags: pr.map && Array.isArray(pr.map.flags) ? pr.map.flags.filter((f) => f && typeof f.at === "number") : [], // possible guessing
+      mapData: PR.mapData ? PR.mapData(pr.map) : null, // MAP Practice tiers (Dec 2026); old saves read as a fresh start at Tier 1
     };
   }
 
