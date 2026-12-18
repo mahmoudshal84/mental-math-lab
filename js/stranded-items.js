@@ -63,7 +63,15 @@ window.MML = window.MML || {};
     { id: "puffbloom", name: "Puffbloom seeds", rarity: 1, grow: 45, yields: "puffs", color: "#cdb6ec" },
     { id: "starfruit", name: "Starfruit seeds", rarity: 2, grow: 90, yields: "stars", color: "#ffe9a8" },
   ];
-  const TROPHIES = [{ id: "tinkerbolt", name: "Tinkerbolt trophy", from: "Landing Meadow" }];
+  const TROPHIES = [
+    { id: "tinkerbolt", name: "Tinkerbolt", from: "Landing Meadow", planet: "meadow" },
+    { id: "cumulus", name: "Cumulus", from: "Puffcloud Isles", planet: "puffcloud" },
+    { id: "snowdrift", name: "Sir Snowdrift", from: "Sugarfrost", planet: "sugarfrost" },
+    { id: "clamp", name: "Captain Clamp", from: "Tidepool Cove", planet: "tidepool" },
+    { id: "grandbloom", name: "Grandbloom", from: "Petalwood", planet: "petalwood" },
+    { id: "prismatica", name: "Prismatica", from: "Prism Canyon", planet: "prism" },
+    { id: "home", name: "Homecoming", from: "the trip home", planet: "home" },
+  ];
   // Ship parts: one per planet. Each one changes how the ship looks and opens the next planet.
   const SHIP_PARTS = [
     { id: "core", name: "Star Core", planet: "Landing Meadow", next: "Puffcloud Isles" },
@@ -74,12 +82,12 @@ window.MML = window.MML || {};
     { id: "prism", name: "Prism Compass", planet: "Prism Canyon", next: "Home" },
   ];
   const PLANETS = [
-    { id: "meadow", name: "Landing Meadow", blurb: "Your crash site: a sunny floating meadow.", ready: true },
-    { id: "puffcloud", name: "Puffcloud Isles", blurb: "Floating sky islands.", needs: "core" },
-    { id: "sugarfrost", name: "Sugarfrost", blurb: "Bright, sunny snow.", needs: "wings" },
-    { id: "tidepool", name: "Tidepool Cove", blurb: "Beaches and coral.", needs: "heater" },
-    { id: "petalwood", name: "Petalwood", blurb: "A blossom forest.", needs: "fins" },
-    { id: "prism", name: "Prism Canyon", blurb: "Pastel crystals.", needs: "sail" },
+    { id: "meadow", name: "Landing Meadow", blurb: "Sunny meadow", ready: true },
+    { id: "puffcloud", name: "Puffcloud Isles", blurb: "Sky islands", needs: "core", ready: true },
+    { id: "sugarfrost", name: "Sugarfrost", blurb: "Sunny snow", needs: "wings", ready: true },
+    { id: "tidepool", name: "Tidepool Cove", blurb: "Beaches", needs: "heater", ready: true },
+    { id: "petalwood", name: "Petalwood", blurb: "Blossom forest", needs: "fins", ready: true },
+    { id: "prism", name: "Prism Canyon", blurb: "Crystals", needs: "sail", ready: true },
   ];
   // Tinker bits: what gear breaks down into at the workshop
   const SALVAGE = [1, 3, 8, 20];

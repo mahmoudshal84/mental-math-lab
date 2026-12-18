@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261218">
-  <link rel="stylesheet" href="css/stranded.css?v=20261218c">
+  <link rel="stylesheet" href="css/stranded.css?v=20261219">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌼</text></svg>">
 </head>
-<!-- Stranded (Phase 1 prototype). Hidden page: not linked from the home page yet. -->
+<!-- Stranded: the co-op adventure (Phases 1-5). Hidden page: not linked from the home page yet.
+     Menus use pictures and key caps with very few words (teacher, Dec 2026: "less words and more images"). -->
 <body class="game stranded-page">
   <canvas id="world" aria-label="Stranded game view"></canvas>
 
@@ -20,15 +21,15 @@
     <img class="st-art" src="img/stranded/title.webp" alt="">
     <div class="st-title-card">
       <h1 class="st-logo">Stranded</h1>
-      <p class="st-tag">Your ship bumped down on a sunny alien meadow. Explore, team up later, and fix your ship to get home.</p>
+      <p class="st-tag">🚀 Fix your ship. Fly home. 🏠</p>
+      <div class="st-partrow" id="titleParts" aria-label="Ship parts"></div>
       <div class="st-menu" id="mainMenu">
-        <button type="button" class="st-btn st-primary" id="playBtn">Play</button>
+        <button type="button" class="st-btn st-primary st-big" id="playBtn">▶ Play</button>
         <div class="st-row st-small">
           <button type="button" class="st-link" id="soundBtn"></button>
-          <button type="button" class="st-link" id="controlsBtn">Controls</button>
-          <a class="st-link" href="index.html">Back to Mental Math Lab</a>
+          <button type="button" class="st-link" id="controlsBtn">⌨ Keys</button>
+          <a class="st-link" href="index.html">⬅ Mental Math Lab</a>
         </div>
-        <p class="st-progress" id="progressLine"></p>
         <p class="st-save" id="saveLine" aria-live="polite"></p>
       </div>
     </div>
@@ -36,92 +37,115 @@
 
   <!-- Camp menu (Esc in camp) -->
   <section id="campMenu" class="st-screen st-dim" hidden>
-    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-labelledby="campMenuTitle">
-      <h2 id="campMenuTitle">Camp</h2>
+    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-label="Menu">
+      <h2>☰</h2>
       <div class="st-menu">
-        <button type="button" class="st-btn st-primary" id="campResumeBtn">Back to camp</button>
-        <button type="button" class="st-btn" id="campControlsBtn">Controls</button>
+        <button type="button" class="st-btn st-primary" id="campResumeBtn">▶ Back</button>
+        <button type="button" class="st-btn" id="campControlsBtn">⌨ Keys</button>
         <button type="button" class="st-btn" id="campSoundBtn"></button>
-        <button type="button" class="st-btn" id="campTitleBtn">Back to the title</button>
+        <button type="button" class="st-btn" id="campTitleBtn">🏠 Title</button>
       </div>
     </div>
   </section>
 
-  <!-- Wardrobe: the character creator (colors only; the outfit always follows the art rules) -->
+  <!-- Wardrobe: colors only (the outfit always follows the art rules) -->
   <section id="wardrobe" class="st-screen st-dim" hidden>
-    <div class="st-card st-wardrobe" role="dialog" aria-modal="true" aria-labelledby="wardTitle">
-      <h2 id="wardTitle">Wardrobe</h2>
+    <div class="st-card st-wardrobe" role="dialog" aria-modal="true" aria-label="Wardrobe">
+      <h2>🎨</h2>
       <div class="st-ward">
-        <div class="st-ward-preview"><canvas id="wardCanvas" width="220" height="300" aria-label="Your explorer"></canvas><p class="st-note">Your explorer turns around so you can see every side.</p></div>
+        <div class="st-ward-preview"><canvas id="wardCanvas" width="220" height="300" aria-label="Your explorer"></canvas></div>
         <div class="st-ward-opts">
-          <div class="st-row"><span class="st-label">Explorer</span>
-            <div class="st-seg" role="radiogroup" aria-label="Explorer"><button type="button" role="radio" data-look="girl">Girl</button><button type="button" role="radio" data-look="boy">Boy</button></div></div>
+          <div class="st-seg st-looks" role="radiogroup" aria-label="Explorer"><button type="button" role="radio" data-look="girl" aria-label="Girl"><canvas width="60" height="80" data-pic="girl"></canvas></button><button type="button" role="radio" data-look="boy" aria-label="Boy"><canvas width="60" height="80" data-pic="boy"></canvas></button></div>
           <div id="dyeRows"></div>
-          <p class="st-note">More colors drop on missions. Locked colors show a 🔒.</p>
         </div>
       </div>
-      <div class="st-actions"><button type="button" class="st-btn st-primary" id="wardDone">Done (Esc)</button></div>
+      <div class="st-actions"><button type="button" class="st-btn st-primary" id="wardDone">✔ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
   <!-- Workshop -->
   <section id="workshop" class="st-screen st-dim" hidden>
-    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
-      <h2 id="wsTitle">Workshop</h2>
-      <p class="st-note"><b id="wsBits"></b> · Upgrade your favorite gear, or break down gear you don't need into tinker bits. No drop is wasted!</p>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Workshop">
+      <h2>🔨 <span class="st-bits" id="wsBits"></span></h2>
       <div class="st-seg st-tabs" role="tablist" aria-label="Workshop">
-        <button type="button" role="tab" data-ws="up">Upgrade</button><button type="button" role="tab" data-ws="break">Break down</button>
+        <button type="button" role="tab" data-ws="up">⬆ Upgrade</button><button type="button" role="tab" data-ws="break">🔨 → ⚙</button>
       </div>
       <div class="st-bag" id="wsList" role="listbox" aria-label="Gear"></div>
       <p class="st-note" id="wsNote" aria-live="polite"></p>
-      <div class="st-actions"><button type="button" class="st-btn" id="wsBack">Back (Esc)</button></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="wsBack">⬅ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
-  <!-- Ship console: missions and ship repairs -->
+  <!-- Ship console: planets and repairs -->
   <section id="ship" class="st-screen st-dim" hidden>
-    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-labelledby="shipTitle">
-      <h2 id="shipTitle">Ship console</h2>
-      <h3>Ship repairs</h3>
-      <div class="st-parts" id="shipParts"></div>
-      <h3>Where to?</h3>
+    <div class="st-card st-gear st-shipcard" role="dialog" aria-modal="true" aria-label="Ship">
+      <h2>🚀</h2>
+      <div class="st-partrow" id="shipParts" aria-label="Ship parts"></div>
       <div class="st-planets" id="planets"></div>
-      <div class="st-row"><span class="st-label">Difficulty</span>
-        <div class="st-seg" role="radiogroup" aria-label="Difficulty"><button type="button" role="radio" data-diff="explorer">Explorer</button><button type="button" role="radio" data-diff="adventurer">Adventurer</button></div></div>
-      <p class="st-note" id="diffNote"></p>
-      <div class="st-actions"><button type="button" class="st-btn" id="shipBack">Back (Esc)</button></div>
+      <div class="st-row st-diffrow"><div class="st-seg" role="radiogroup" aria-label="Difficulty"><button type="button" role="radio" data-diff="explorer">🌱 Easier</button><button type="button" role="radio" data-diff="adventurer">⚔ Full</button></div></div>
+      <p class="st-note" id="shipNote"></p>
+      <div class="st-actions"><button type="button" class="st-btn" id="shipBack">⬅ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
   <!-- Garden -->
   <section id="garden" class="st-screen st-dim" hidden>
-    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-labelledby="gardenTitle">
-      <h2 id="gardenTitle">Garden</h2>
-      <p class="st-note">Plant seeds you found on missions. They keep growing while you're away. Harvests give tinker bits, and sometimes a plant for your camp.</p>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Garden">
+      <h2>🌱</h2>
       <div class="st-plots" id="plots"></div>
-      <div class="st-actions"><button type="button" class="st-btn" id="gardenBack">Back (Esc)</button></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="gardenBack">⬅ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
   <!-- Trophy shelf -->
   <section id="trophies" class="st-screen st-dim" hidden>
-    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-labelledby="trophyTitle">
-      <h2 id="trophyTitle">Trophy shelf</h2>
-      <div id="trophyList"></div>
-      <div class="st-actions"><button type="button" class="st-btn" id="trophyBack">Back (Esc)</button></div>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Trophies">
+      <h2>🏆</h2>
+      <div class="st-tiles" id="trophyList"></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="trophyBack">⬅ <kbd>Esc</kbd></button></div>
+    </div>
+  </section>
+
+  <!-- Friends' nest: pick a companion -->
+  <section id="friends" class="st-screen st-dim" hidden>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Companions">
+      <h2>🐾</h2>
+      <div class="st-tiles" id="friendList"></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="friendsBack">⬅ <kbd>Esc</kbd></button></div>
+    </div>
+  </section>
+
+  <!-- Team radio: co-op for up to 4 -->
+  <section id="team" class="st-screen st-dim" hidden>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Team">
+      <h2>📡 <span id="teamCode" class="st-code"></span></h2>
+      <div id="teamOut">
+        <div class="st-teamchoice">
+          <button type="button" class="st-btn st-primary st-big" id="teamHost">➕ New team</button>
+          <div class="st-join"><input id="teamJoinCode" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Team code" placeholder="CODE"><button type="button" class="st-btn" id="teamJoin">➜ Join</button></div>
+        </div>
+      </div>
+      <div id="teamIn" hidden>
+        <div class="st-squad" id="teamSquad"></div>
+        <div class="st-tiles st-members" id="teamList"></div>
+        <p class="st-note" id="teamHint"></p>
+        <div class="st-actions"><button type="button" class="st-btn" id="teamLeave">🚪 Leave</button></div>
+      </div>
+      <p class="st-note st-err" id="teamErr" aria-live="polite"></p>
+      <div class="st-actions"><button type="button" class="st-btn" id="teamBack">⬅ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
   <!-- Pause menu -->
   <section id="pause" class="st-screen st-dim" hidden>
-    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-      <h2 id="pauseTitle">Paused</h2>
+    <div class="st-card st-pause" role="dialog" aria-modal="true" aria-label="Paused">
+      <h2>⏸</h2>
       <div class="st-menu">
-        <button type="button" class="st-btn st-primary" id="resumeBtn">Keep exploring</button>
-        <button type="button" class="st-btn" id="pauseGearBtn">Gear (I)</button>
-        <button type="button" class="st-btn" id="pauseControlsBtn">Controls</button>
+        <button type="button" class="st-btn st-primary" id="resumeBtn">▶ Back</button>
+        <button type="button" class="st-btn" id="pauseGearBtn">🎒 Gear <kbd>I</kbd></button>
+        <button type="button" class="st-btn" id="pauseControlsBtn">⌨ Keys</button>
         <button type="button" class="st-btn" id="pauseSoundBtn"></button>
-        <button type="button" class="st-btn" id="quitBtn">Save and quit</button>
+        <button type="button" class="st-btn" id="quitBtn">💾 Save + camp</button>
       </div>
       <p class="st-note" id="pauseNote"></p>
     </div>
@@ -129,59 +153,42 @@
 
   <!-- Gear screen -->
   <section id="gear" class="st-screen st-dim" hidden>
-    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-labelledby="gearTitle">
-      <h2 id="gearTitle">Gear</h2>
-      <p class="st-note">Arrow keys pick · Enter equips · Esc goes back. Gear changes your power; your look stays the same.</p>
+    <div class="st-card st-gear" role="dialog" aria-modal="true" aria-label="Gear">
+      <h2>🎒</h2>
       <div class="st-equipped" id="equipped"></div>
-      <h3>Your bag <span id="bagCount"></span></h3>
+      <h3>🎒 <span id="bagCount"></span></h3>
       <div class="st-bag" id="bag" role="listbox" aria-label="Gear in your bag"></div>
-      <div class="st-actions"><button type="button" class="st-btn" id="gearBack">Back (Esc)</button></div>
+      <div class="st-actions"><button type="button" class="st-btn" id="gearBack">⬅ <kbd>Esc</kbd></button></div>
     </div>
   </section>
 
-  <!-- Controls -->
+  <!-- Controls: a picture of the keys -->
   <section id="controls" class="st-screen st-dim" hidden>
-    <div class="st-card st-controls" role="dialog" aria-modal="true" aria-labelledby="ctlTitle">
-      <h2 id="ctlTitle">Controls</h2>
-      <p class="st-note">Stranded is played with the keyboard only.</p>
-      <dl class="st-keys">
-        <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</dt><dd>Move</dd>
-        <dt><kbd>J</kbd></dt><dd>Sword (hold for a 3-hit combo)</dd>
-        <dt><kbd>K</kbd></dt><dd>Blaster: aims by itself at the enemy with the ring (6 shots that recharge)</dd>
-        <dt><kbd>Space</kbd></dt><dd>Dodge roll (you can't be hit while rolling)</dd>
-        <dt><kbd>1</kbd></dt><dd>Gravity Well: pulls enemies together</dd>
-        <dt><kbd>E</kbd></dt><dd>Open crates, light beacons, use locks</dd>
-        <dt><kbd>G</kbd></dt><dd>Equip the loot you just picked up</dd>
-        <dt><kbd>I</kbd></dt><dd>Gear</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Menu (and Save and quit)</dd>
-        <dt>In camp</dt><dd>Walk up to the ship, gear rack, wardrobe, workshop or garden and press <kbd>E</kbd>. At the camp sign: arrows move, <kbd>Q</kbd>/<kbd>E</kbd> pick a decoration, <kbd>Enter</kbd> places it, <kbd>X</kbd> picks it up.</dd>
-        <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
-      </dl>
-      <div class="st-actions"><button type="button" class="st-btn st-primary" id="ctlBack">Got it</button></div>
+    <div class="st-card st-controls" role="dialog" aria-modal="true" aria-label="Keys">
+      <h2>⌨</h2>
+      <div class="st-keymap" id="keymap"></div>
+      <div class="st-actions"><button type="button" class="st-btn st-primary" id="ctlBack">✔ OK</button></div>
     </div>
   </section>
 
   <!-- "Start over?" check -->
   <section id="confirm" class="st-screen st-dim" hidden>
     <div class="st-card st-pause" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
-      <h2 id="confirmTitle">Start over?</h2>
-      <p class="st-note">Your checkpoint in Landing Meadow will be replaced. Your gear, loot and camp stay.</p>
-      <div class="st-actions"><button type="button" class="st-btn" id="confirmNo">No, keep it</button><button type="button" class="st-btn st-primary" id="confirmYes">Yes, start over</button></div>
+      <h2 id="confirmTitle">↻ Start over?</h2>
+      <p class="st-note st-icons">🚩 ✖ &nbsp;&nbsp; 🎒 ✔</p>
+      <div class="st-actions"><button type="button" class="st-btn" id="confirmNo">✖ No</button><button type="button" class="st-btn st-primary" id="confirmYes">✔ Yes</button></div>
     </div>
   </section>
 
   <!-- Mission complete -->
   <section id="results" class="st-screen st-dim" hidden>
     <div class="st-card st-results" role="dialog" aria-modal="true" aria-labelledby="resTitle">
-      <h2 id="resTitle">Mission complete!</h2>
-      <div class="st-part"><span class="st-part-star" aria-hidden="true">★</span><div><strong>Star Core recovered</strong><p id="partLine"></p></div></div>
-      <p class="st-note" id="rewardLine"></p>
-      <dl class="st-stats" id="resStats"></dl>
-      <h3>Found on this mission</h3>
+      <h2 id="resTitle">✔ Mission complete!</h2>
+      <div class="st-part"><img class="st-part-pic" id="partPic" alt=""><div><strong id="partName"></strong><p id="partLine"></p></div></div>
+      <div class="st-rewards" id="rewardLine"></div>
+      <div class="st-stats" id="resStats"></div>
       <div class="st-loot-list" id="resLoot"></div>
-      <div class="st-actions">
-                <button type="button" class="st-btn" id="campBtn">Back to camp</button>
-      </div>
+      <div class="st-actions"><button type="button" class="st-btn st-primary" id="campBtn">🏕 Camp</button></div>
     </div>
   </section>
 
@@ -195,19 +202,22 @@
   <script src="js/problems.js"></script>
   <script src="js/avatar.js?v=20261218"></script>
   <script src="js/progress.js?v=20261218"></script>
-  <script src="js/backend.js?v=20261218f"></script>
+  <script src="js/backend.js?v=20261219"></script>
   <script src="js/lock.js?v=20261218f"></script>
   <script src="js/map-questions.js?v=20261218"></script>
   <script src="js/map-tier1.js?v=20261218"></script>
   <script src="js/map-tier2.js?v=20261218"></script>
-  <script src="js/stranded-audio.js?v=20261218c"></script>
-  <script src="js/stranded-art.js?v=20261218c"></script>
-  <script src="js/stranded-loot.js?v=20261218c"></script>
-  <script src="js/stranded-items.js?v=20261218c"></script>
-  <script src="js/stranded-world.js?v=20261218b"></script>
-  <script src="js/stranded-math.js?v=20261218c"></script>
-  <script src="js/stranded-game.js?v=20261218c"></script>
-  <script src="js/stranded-camp.js?v=20261218c"></script>
-  <script src="js/stranded.js?v=20261218c"></script>
+  <script src="js/stranded-audio.js?v=20261219"></script>
+  <script src="js/stranded-art.js?v=20261219"></script>
+  <script src="js/stranded-art2.js?v=20261219"></script>
+  <script src="js/stranded-loot.js?v=20261219"></script>
+  <script src="js/stranded-items.js?v=20261219"></script>
+  <script src="js/stranded-planets.js?v=20261219"></script>
+  <script src="js/stranded-world.js?v=20261219"></script>
+  <script src="js/stranded-math.js?v=20261219"></script>
+  <script src="js/stranded-game.js?v=20261219"></script>
+  <script src="js/stranded-camp.js?v=20261219"></script>
+  <script src="js/stranded-coop.js?v=20261219"></script>
+  <script src="js/stranded.js?v=20261219"></script>
 </body>
 </html>

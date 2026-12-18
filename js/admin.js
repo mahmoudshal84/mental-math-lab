@@ -38,7 +38,7 @@
     if (!lockSettings || !studentsLoaded || !B.admin.syncLock) return;
     const lg = lockSettings.lockedGrades || [], out = {};
     for (const st of students) if (lg.includes(+st.grade)) out[st.uid] = true;
-    const want = { open: !!lockSettings.open, mapOnly: !!lockSettings.mapOnly, versusOpen: lockSettings.versusOpen !== false, out };
+    const want = { open: !!lockSettings.open, mapOnly: !!lockSettings.mapOnly, versusOpen: lockSettings.versusOpen !== false, storyOpen: lockSettings.storyOpen !== false, out };
     lockChain = lockChain.then(() => B.admin.syncLock(want)).catch((e) => console.warn("Lock copy for Versus failed:", e));
   }
   function start() {
@@ -317,6 +317,8 @@
           first = false;
           for (const [c, r] of Object.entries(all))
             if (!r.players || now - (r.created || 0) > OLD_MS) { await L.remove("rooms/" + c); delete all[c]; } // no match lasts 3 hours
+          // Stranded co-op teams left behind (a team ends when its host closes the page; this tidies up any that didn't)
+          try { const teams = (await L.get("coop")) || {}; for (const [c, t] of Object.entries(teams)) if (!t || !t.p || now - ((t.info && t.info.at) || 0) > OLD_MS) await L.remove("coop/" + c); } catch (e) { }
         }
         body.innerHTML = "";
         const list = Object.entries(all).sort((a, b) => (b[1].created || 0) - (a[1].created || 0));

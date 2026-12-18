@@ -37,16 +37,18 @@ window.MML = window.MML || {};
     MML.strandedMath.current = () => q; // for the demo-mode tests (the answer shows on the page after checking anyway)
     const $ = (id) => box.querySelector(id);
     box.innerHTML = `<div class="m-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-      <div class="m-top"><span class="m-icon" aria-hidden="true">🔒</span><div><h2 id="mTitle"></h2><p class="m-sub"></p></div>
+      <div class="m-top"><span class="m-icon" aria-hidden="true"></span><div><h2 id="mTitle"></h2><p class="m-sub"></p></div>
         <span class="m-tier" title="Matches your MAP Practice tier"></span></div>
       <p class="m-topic"></p><p class="m-prompt"></p>
       <div class="m-choices" role="radiogroup"></div>
       <div class="m-explain" hidden><p class="m-verdict"></p><ol class="m-steps"></ol></div>
-      <div class="m-actions"><button type="button" class="m-btn m-main"></button><button type="button" class="m-btn m-ghost">Step away (Esc)</button></div>
-      <p class="m-keys">Keys: 1–4 pick · Enter checks · Esc steps away</p></div>`;
+      <div class="m-actions"><button type="button" class="m-btn m-main"></button><button type="button" class="m-btn m-ghost">Later <kbd>Esc</kbd></button></div>
+      <p class="m-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> pick · <kbd>Enter</kbd> check</p></div>`;
     $("#mTitle").textContent = opts.title || "Shield lock";
     $(".m-sub").textContent = opts.sub || "Solve it to open the lock.";
-    $(".m-tier").textContent = "MAP Tier " + (q.tier || opts.tier || 1);
+    $(".m-tier").textContent = "Tier " + (q.tier || opts.tier || 1);
+    const pic = opts.pic && MML.strandedArt.iconUrl ? MML.strandedArt.iconUrl(opts.pic.kind, opts.pic.id, 56) : null;
+    if (pic) $(".m-icon").innerHTML = `<img src="${pic}" alt="" width="44" height="44">`; else $(".m-icon").textContent = "🔒";
     box.hidden = false;
     function render() {
       $(".m-topic").textContent = q.label || "";
@@ -61,14 +63,14 @@ window.MML = window.MML || {};
         list.appendChild(b);
       });
       $(".m-explain").hidden = true; chosen = -1; phase = "ask";
-      setMain("Check answer", true);
+      setMain("✔ Check", true);
     }
     function setMain(text, disabled) { const m = $(".m-main"); m.textContent = text; m.disabled = !!disabled; }
     function choose(i) {
       if (phase !== "ask") return;
       chosen = i; S.sfx("click");
       box.querySelectorAll(".m-choice").forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-checked", j === i ? "true" : "false"); });
-      setMain("Check answer", false);
+      setMain("✔ Check", false);
     }
     function check() {
       if (phase !== "ask" || chosen < 0) return;
@@ -77,24 +79,24 @@ window.MML = window.MML || {};
       btns[right].classList.add("right");
       if (chosen === right) {
         phase = "done"; S.sfx("correct");
-        $(".m-explain").hidden = false; $(".m-verdict").textContent = "Correct! The lock clicks open."; $(".m-steps").innerHTML = "";
+        $(".m-explain").hidden = false; $(".m-verdict").textContent = opts.yes || "✔ Correct!"; $(".m-steps").innerHTML = "";
         box.querySelector(".m-card").classList.add("solved");
-        setMain("Back to the fight (Enter)", false);
+        setMain("▶ Go (Enter)", false);
         waitT = setTimeout(() => finish({ solved: true, wrong }), 1600);
         return;
       }
       wrong++; phase = "explain"; S.sfx("wrong");
       btns[chosen].classList.add("wrong");
       $(".m-explain").hidden = false;
-      $(".m-verdict").textContent = "Not quite. The answer is " + q.answer + ". Here's how:";
+      $(".m-verdict").textContent = "Answer: " + q.answer + ". Here's how:";
       const ol = $(".m-steps"); ol.innerHTML = "";
       for (const s of q.steps || []) { const li = document.createElement("li"); li.textContent = s; ol.appendChild(li); }
       let left = READ_WAIT;
-      setMain(`Try a similar one (${left})`, true);
+      setMain(`↻ Try another (${left})`, true);
       const tick = () => {
         left--;
-        if (left > 0) { setMain(`Try a similar one (${left})`, true); waitT = setTimeout(tick, 1000); }
-        else { setMain("Try a similar one (Enter)", false); phase = "next"; }
+        if (left > 0) { setMain(`↻ Try another (${left})`, true); waitT = setTimeout(tick, 1000); }
+        else { setMain("↻ Try another (Enter)", false); phase = "next"; }
       };
       waitT = setTimeout(tick, 1000);
     }

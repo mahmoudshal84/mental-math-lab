@@ -6,6 +6,8 @@
      Trophy shelf (after the first boss trophy) · Camp sign (after the first decoration): decorate the camp
    Decorating is keyboard only: arrows/WASD move the spot, Q and E pick a decoration, Enter places it,
    X picks one up, Esc is done. Placed decorations are saved in data.camp.layout as { id, cx, cy } (grid cells).
+   Phase 4-5 (Dec 2026): Friends' nest (companions you've found wander here; the one you pick follows you) and the
+   Team radio (co-op: friends visit your camp as the lobby, then fly together).
    create(canvas, opts) → camp. opts = { data, colors, hooks: { onStation(id), onLayout(), onMenu() } } */
 window.MML = window.MML || {};
 (function (MML) {
@@ -16,14 +18,16 @@ window.MML = window.MML || {};
   const LOBES = [{ x: 800, y: 600, r: 440 }, { x: 470, y: 640, r: 260 }, { x: 1130, y: 640, r: 260 }, { x: 800, y: 330, r: 230 }, { x: 800, y: 900, r: 210 }];
   const depth = (x, y) => Math.max(...LOBES.map((c) => c.r - Math.hypot(x - c.x, y - c.y)));
   const STATIONS = [
-    { id: "ship", name: "Your ship", x: 800, y: 330, r: 95, use: "Ship console", always: true },
+    { id: "ship", name: "Your ship", x: 800, y: 330, r: 95, use: "{ship} Missions", always: true },
     { id: "fire", name: "Campfire", x: 800, y: 610, r: 26, always: true },
-    { id: "rack", name: "Gear rack", x: 560, y: 470, r: 26, use: "Gear", always: true },
-    { id: "wardrobe", name: "Wardrobe", x: 1040, y: 470, r: 26, use: "Wardrobe (colors)", always: true },
-    { id: "workshop", name: "Workshop", x: 455, y: 660, r: 42, use: "Workshop", when: (d) => (d.clears.meadow || 0) > 0 },
-    { id: "garden", name: "Garden", x: 1120, y: 700, r: 70, use: "Garden", when: (d) => d.seedsFound },
-    { id: "trophies", name: "Trophy shelf", x: 610, y: 300, r: 30, use: "Trophy shelf", when: (d) => d.trophies.length > 0 },
-    { id: "sign", name: "Camp sign", x: 800, y: 860, r: 16, use: "Decorate your camp", when: (d) => Object.values(d.decor).some((n) => n > 0) || d.camp.layout.length > 0 },
+    { id: "rack", name: "Gear rack", x: 560, y: 470, r: 26, use: "{sword} Gear", always: true },
+    { id: "wardrobe", name: "Wardrobe", x: 1040, y: 470, r: 26, use: "🎨 Wardrobe", always: true },
+    { id: "workshop", name: "Workshop", x: 455, y: 660, r: 42, use: "🔨 Workshop", when: (d) => (d.clears.meadow || 0) > 0 },
+    { id: "garden", name: "Garden", x: 1120, y: 700, r: 70, use: "🌱 Garden", when: (d) => d.seedsFound },
+    { id: "trophies", name: "Trophy shelf", x: 610, y: 300, r: 30, use: "🏆 Trophies", when: (d) => d.trophies.length > 0 },
+    { id: "sign", name: "Camp sign", x: 800, y: 860, r: 16, use: "🪑 Decorate", when: (d) => Object.values(d.decor).some((n) => n > 0) || d.camp.layout.length > 0 },
+    { id: "nest", name: "Friends' nest", x: 360, y: 560, r: 30, use: "{friend} Friends", when: (d) => (d.companions || []).length > 0 },
+    { id: "radio", name: "Team radio", x: 1250, y: 560, r: 24, use: "{team} Team up", always: true },
   ];
   const PLOTS = [{ x: 1075, y: 690 }, { x: 1165, y: 690 }, { x: 1120, y: 760 }];
 
@@ -69,6 +73,24 @@ window.MML = window.MML || {};
     let deco = null; // { cx, cy, sel } while decorating
     const rnd = (a, b) => a + Math.random() * (b - a);
     const parts = [];
+    // companions you've found wander around camp; the one you picked follows you
+    const pets = [];
+    function syncPets() {
+      const have = data.companions || [];
+      for (const id of have) if (!pets.some((p) => p.id === id)) { const n = STATIONS.find((s) => s.id === "nest"); pets.push({ id, x: n.x + rnd(-40, 40), y: n.y + rnd(10, 40), tx: 0, ty: 0, wait: rnd(0, 2), ph: rnd(0, 9), moving: false }); }
+    }
+    function updatePets(dt) {
+      syncPets();
+      for (const c of pets) {
+        let tx, ty;
+        if (c.id === data.companion) { tx = P.x - P.fx * 34 - 16; ty = P.y - P.fy * 20 + 8; }
+        else { c.wait -= dt; if (c.wait <= 0 || !c.tx) { c.wait = rnd(2, 5); const n = STATIONS.find((s) => s.id === "nest"); const a = rnd(0, TAU), r = rnd(20, 140); c.tx = n.x + 120 + Math.cos(a) * r; c.ty = n.y + Math.sin(a) * r * 0.6; if (depth(c.tx, c.ty) < 40) { c.tx = n.x; c.ty = n.y + 30; } } tx = c.tx; ty = c.ty; }
+        const d = Math.hypot(tx - c.x, ty - c.y); c.moving = d > 8;
+        if (d > 600) { c.x = tx; c.y = ty; } else if (d > 4) { const sp = Math.min(d, (c.id === data.companion ? 260 : 60) * dt); c.x += (tx - c.x) / d * sp; c.y += (ty - c.y) / d * sp; }
+      }
+    }
+    // co-op: friends visiting this camp (the team lobby)
+    const others = new Map(); let squad = "";
 
     const stationsNow = () => STATIONS.filter((s) => s.always || (s.when && s.when(data)));
     function layoutBlocks() { // what's taken on the grid
@@ -122,7 +144,7 @@ window.MML = window.MML || {};
       lobePath(g, -4, 0); g.fillStyle = C.grass; g.fill("nonzero");
       // paths from the campfire to each station
       g.lineCap = "round"; g.strokeStyle = C.pathShade; g.lineWidth = 46;
-      const spokes = [[800, 610, 800, 420], [800, 610, 560, 480], [800, 610, 1040, 480], [800, 610, 470, 660], [800, 610, 1120, 700], [800, 610, 800, 860]];
+      const spokes = [[800, 610, 800, 420], [800, 610, 560, 480], [800, 610, 1040, 480], [800, 610, 470, 660], [800, 610, 1120, 700], [800, 610, 800, 860], [800, 610, 360, 560], [800, 610, 1250, 560]];
       for (const [a, b, c, d] of spokes) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
       g.strokeStyle = C.path; g.lineWidth = 38; for (const [a, b, c, d] of spokes) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
       g.fillStyle = C.pathShade; A.ell(g, 800, 610, 96, 70); g.fill(); g.fillStyle = C.path; A.ell(g, 800, 610, 88, 63); g.fill();
@@ -195,6 +217,16 @@ window.MML = window.MML || {};
         A.rr(g, -3, -40, 6, 40, 2); A.fillStroke(g, "#b88a62", 1.2);
         A.rr(g, -26, -56, 52, 22, 5); A.fillStroke(g, "#f1dcbc", 1.4);
         g.fillStyle = "#6b5d5a"; g.font = "600 11px Fredoka, Lexend, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("CAMP", 0, -45);
+      } else if (s.id === "nest") {
+        g.restore(); sh(32); g.save(); g.translate(s.x, s.y);
+        A.ell(g, 0, -8, 32, 14); A.fillStroke(g, "#d9b48c", 1.5); A.ell(g, 0, -11, 24, 9); A.fillStroke(g, "#fff3e0", 1.2);
+        g.strokeStyle = "#b88a62"; g.lineWidth = 2; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI; g.beginPath(); g.moveTo(-30 * Math.cos(a), -6); g.lineTo(-26 * Math.cos(a), -16); g.stroke(); }
+      } else if (s.id === "radio") {
+        g.restore(); sh(20); g.save(); g.translate(s.x, s.y);
+        A.rr(g, -16, -30, 32, 30, 6); A.fillStroke(g, "#a9cbe8", 1.5); A.ell(g, -6, -15, 6, 6); A.fillStroke(g, "#ffffff", 1.1); g.fillStyle = C.line; g.fillRect(4, -22, 8, 3); g.fillRect(4, -14, 8, 3);
+        g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(10, -30); g.lineTo(18, -54); g.stroke();
+        const pulse = (t * 1.2) % 1; g.strokeStyle = `rgba(95,240,224,${1 - pulse})`; g.lineWidth = 2; g.beginPath(); g.arc(18, -56, 6 + pulse * 18, -2.4, -0.7); g.stroke();
+        A.ell(g, 18, -56, 3.5, 3.5); A.fillStroke(g, C.teal, 1);
       }
       g.restore();
     }
@@ -225,6 +257,8 @@ window.MML = window.MML || {};
         } else P.moving = false;
       }
       prompt = nearStation();
+      updatePets(dt);
+      for (const o of others.values()) { if (o.tx != null) { const k = Math.min(1, dt * 9); o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; if (o.moving) o.walk = (o.walk || 0) + dt * 4.5; } }
       for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].life) parts.splice(i, 1);
       if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
@@ -243,13 +277,12 @@ window.MML = window.MML || {};
       vw = canvas.width / scale; vh = canvas.height / scale;
       buildGround();
     }
-    function pill(x, y, label, key = "E") {
-      ctx.font = "600 15px Fredoka, Lexend, system-ui, sans-serif";
-      const w = ctx.measureText(label).width + 46, bob = Math.sin(time * 4) * 2;
-      ctx.fillStyle = "rgba(255,255,255,0.95)"; A.rr(ctx, x - w / 2, y - 16 + bob, w, 32, 16); ctx.fill(); ctx.strokeStyle = "rgba(90,75,73,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = C.tealDeep; A.rr(ctx, x - w / 2 + 6, y - 11 + bob, 22, 22, 6); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(key, x - w / 2 + 17, y + 1 + bob);
-      ctx.fillStyle = "#4a3f3d"; ctx.textAlign = "left"; ctx.fillText(label, x - w / 2 + 36, y + 1 + bob);
+    function pill(x, y, label) {
+      const text = "[E] " + label, size = 15;
+      ctx.font = `600 ${size}px Fredoka, Lexend, system-ui, sans-serif`;
+      const w = A.richWidth(ctx, text, size) + 24, bob = Math.sin(time * 4) * 2;
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; A.rr(ctx, x - w / 2, y - 18 + bob, w, 36, 18); ctx.fill(); ctx.strokeStyle = "rgba(90,75,73,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
+      A.richImg(ctx, text, x, y + bob, size);
     }
     function draw() {
       const camX = Math.round(cam.x * scale) / scale, camY = Math.round(cam.y * scale) / scale;
@@ -275,6 +308,8 @@ window.MML = window.MML || {};
       for (const it of data.camp.layout) { const d = I.DEC[it.id]; if (d) list.push({ y: (it.cy + d.size[1]) * CELL - 4, k: "dec", o: it, d }); }
       if (deco && decoItem() && !pickAt(deco.cx, deco.cy)) { const d = I.DEC[decoItem()]; list.push({ y: (deco.cy + d.size[1]) * CELL - 4, k: "ghost", o: { id: d.id, cx: deco.cx, cy: deco.cy }, d }); }
       list.push({ y: P.y, k: "player" });
+      for (const c of pets) list.push({ y: c.y, k: "pet", o: c });
+      for (const o of others.values()) list.push({ y: o.y, k: "other", o });
       list.sort((a, b) => a.y - b.y);
       for (const it of list) {
         if (it.k === "st") drawStation(it.o);
@@ -282,6 +317,14 @@ window.MML = window.MML || {};
           ctx.save(); ctx.translate((it.o.cx + it.d.size[0] / 2) * CELL, (it.o.cy + it.d.size[1]) * CELL - 4);
           if (it.k === "ghost") ctx.globalAlpha = 0.6;
           drawDecor(ctx, it.o.id, time); ctx.restore();
+        } else if (it.k === "pet") {
+          ctx.fillStyle = "rgba(70,95,50,0.16)"; A.ell(ctx, it.o.x, it.o.y, 9, 3); ctx.fill();
+          ctx.save(); ctx.translate(it.o.x, it.o.y); A.drawCompanion(ctx, it.o.id, time + it.o.ph, it.o.moving); ctx.restore();
+        } else if (it.k === "other") {
+          const o = it.o;
+          ctx.fillStyle = "rgba(70,95,50,0.22)"; A.ell(ctx, o.x, o.y, 16, 5.5); ctx.fill();
+          A.drawExplorerAt(ctx, o.x, o.y, { look: o.look || "girl", colors: o.colors, face: o.face || "down", t: time, walk: o.walk, moving: o.moving });
+          if (o.name) { ctx.font = "600 13px Fredoka, Lexend, sans-serif"; const w = ctx.measureText(o.name).width + 16; ctx.fillStyle = "rgba(255,255,255,0.88)"; A.rr(ctx, o.x - w / 2, o.y - 112, w, 20, 10); ctx.fill(); ctx.fillStyle = "#4a3f3d"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(o.name, o.x, o.y - 101); }
         } else {
           ctx.fillStyle = "rgba(70,95,50,0.22)"; A.ell(ctx, P.x, P.y, 16, 5.5); ctx.fill();
           A.drawExplorerAt(ctx, P.x, P.y, { look: data.look, colors: opts.colors(), face: P.face, t: time, walk: P.walk, moving: P.moving });
@@ -296,21 +339,22 @@ window.MML = window.MML || {};
       // HUD
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const u = Math.max(0.75, Math.min(1.4, canvas.height / 720)), F = (w, sz) => `${w} ${Math.round(sz * u)}px Fredoka, Lexend, system-ui, sans-serif`;
-      const title = deco ? "Decorating: arrows move · Q / E pick · Enter places · X picks up · Esc done" : "Camp · walk up to something and press E · Esc menu";
-      ctx.font = F(600, 15); const tw = Math.min(canvas.width * 0.8, ctx.measureText(title).width + 46 * u);
-      ctx.fillStyle = "rgba(255,255,255,0.88)"; A.rr(ctx, canvas.width / 2 - tw / 2, 12 * u, tw, 34 * u, 17 * u); ctx.fill();
-      ctx.fillStyle = "#4a3f3d"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(title, canvas.width / 2, 29 * u, tw - 20);
-      const info = `⚙ ${data.bits} tinker bits  ·  ★ Ship parts ${data.parts.length}/6`;
-      ctx.font = F(600, 14); const iw = ctx.measureText(info).width + 34 * u;
-      ctx.fillStyle = "rgba(255,255,255,0.88)"; A.rr(ctx, 14 * u, 12 * u, iw, 34 * u, 17 * u); ctx.fill();
-      ctx.fillStyle = "#4a3f3d"; ctx.textAlign = "left"; ctx.fillText(info, 30 * u, 29 * u);
+      const title = deco ? "[←][→][↑][↓] move   [Q][E] pick   [Enter] place   [X] pick up   [Esc] done" : "[W][A][S][D] walk   [E] use   [Esc] menu";
+      const ts = 15 * u; ctx.font = F(600, 15); const tw = Math.min(canvas.width * 0.9, A.richWidth(ctx, title, ts) + 40 * u);
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; A.rr(ctx, canvas.width / 2 - tw / 2, 10 * u, tw, 38 * u, 19 * u); ctx.fill();
+      A.richImg(ctx, title, canvas.width / 2, 29 * u, ts);
+      const info = `⚙ ${data.bits}    {star} ${data.parts.length}/6`;
+      ctx.font = F(600, 15); const iw = A.richWidth(ctx, info, 15 * u) + 34 * u;
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; A.rr(ctx, 14 * u, 10 * u, iw, 38 * u, 19 * u); ctx.fill();
+      A.richImg(ctx, info, 30 * u, 29 * u, 15 * u, "#4a3f3d", "left");
+      if (squad) { ctx.font = F(600, 14); const sw = A.richWidth(ctx, squad, 14 * u) + 30 * u; ctx.fillStyle = "rgba(225,250,235,0.92)"; A.rr(ctx, 14 * u, 54 * u, sw, 32 * u, 16 * u); ctx.fill(); A.rich(ctx, squad, 28 * u, 70 * u, 14 * u, "#4a3f3d", "left"); }
       if (deco) drawTray(u, F);
       if (banner) {
         const fade = Math.min(1, banner.t * 4, (banner.life - banner.t) * 3);
         ctx.globalAlpha = Math.max(0, fade); ctx.font = F(600, 18);
-        const bw = Math.min(canvas.width * 0.8, ctx.measureText(banner.text).width + 60 * u), by = canvas.height * (deco ? 0.62 : 0.78);
-        ctx.fillStyle = "rgba(225,250,235,0.96)"; A.rr(ctx, canvas.width / 2 - bw / 2, by - 24 * u, bw, 48 * u, 24 * u); ctx.fill();
-        ctx.fillStyle = "#4a3f3d"; ctx.textAlign = "center"; ctx.fillText(banner.text, canvas.width / 2, by + 1, bw - 30 * u); ctx.globalAlpha = 1;
+        const bw = Math.min(canvas.width * 0.9, A.richWidth(ctx, banner.text, 18 * u) + 60 * u), by = canvas.height * (deco ? 0.62 : 0.78);
+        ctx.fillStyle = "rgba(225,250,235,0.96)"; A.rr(ctx, canvas.width / 2 - bw / 2, by - 26 * u, bw, 52 * u, 26 * u); ctx.fill();
+        A.richImg(ctx, banner.text, canvas.width / 2, by + 1, 18 * u); ctx.globalAlpha = 1;
       }
     }
     // the decorations tray at the bottom while decorating
@@ -320,7 +364,7 @@ window.MML = window.MML || {};
       const l = ownedList(), w = 104 * u, h = 96 * u, gap = 8 * u, total = Math.max(1, l.length) * (w + gap) - gap;
       const x0 = Math.max(10 * u, canvas.width / 2 - total / 2), y0 = canvas.height - h - 16 * u;
       ctx.fillStyle = "rgba(255,252,246,0.92)"; A.rr(ctx, x0 - 10 * u, y0 - 10 * u, Math.min(canvas.width - 20 * u, total + 20 * u), h + 20 * u, 20 * u); ctx.fill();
-      if (!l.length) { ctx.fillStyle = "#6b5d5a"; ctx.font = F(600, 14); ctx.textAlign = "center"; ctx.fillText("All your decorations are placed. Press X on one to pick it up.", canvas.width / 2, y0 + h / 2); return; }
+      if (!l.length) { ctx.fillStyle = "#6b5d5a"; ctx.font = F(600, 14); ctx.textAlign = "center"; A.rich(ctx, "✔ All placed.  [X] pick one up", canvas.width / 2, y0 + h / 2, 14 * u); return; }
       l.forEach((d, i) => {
         const x = x0 + i * (w + gap); if (x > canvas.width) return;
         const on = i === deco.sel;
@@ -343,7 +387,7 @@ window.MML = window.MML || {};
     function startDecorating() {
       deco = { cx: Math.floor(P.x / CELL), cy: Math.floor((P.y - 70) / CELL), sel: 0 };
       keys.clear();
-      say(ownedList().length ? "Pick a decoration with Q and E, move with the arrows, press Enter to place it." : "Press X on a decoration to pick it up.", 4);
+      say(ownedList().length ? "[Q][E] pick   [Enter] place" : "[X] pick up", 4);
     }
     function onKeyDown(e) {
       if (paused || stopped) return;
@@ -356,10 +400,10 @@ window.MML = window.MML || {};
         if (k === "enter") {
           e.preventDefault();
           const under = pickAt(deco.cx, deco.cy);
-          if (under) { say("There's already something here. Press X to pick it up.", 2.5); S.sfx("wrong"); return; }
+          if (under) { say("Taken!  [X] pick up", 2.5); S.sfx("wrong"); return; }
           const id = decoItem(); if (!id) return;
           const d = I.DEC[id];
-          if (!cellFree(deco.cx, deco.cy, d.size[0], d.size[1])) { say("It doesn't fit there.", 2); S.sfx("wrong"); return; }
+          if (!cellFree(deco.cx, deco.cy, d.size[0], d.size[1])) { say("✖ Doesn't fit", 2); S.sfx("wrong"); return; }
           data.camp.layout.push({ id, cx: deco.cx, cy: deco.cy }); data.decor[id]--;
           S.sfx("pickup"); for (let i = 0; i < 10; i++) parts.push({ x: (deco.cx + d.size[0] / 2) * CELL + rnd(-20, 20), y: (deco.cy + d.size[1]) * CELL - rnd(0, 30), vx: rnd(-30, 30), vy: -rnd(20, 60), t: 0, life: 0.7, c: "#ffffff", size: 2.5, star: true });
           if (hooks.onLayout) hooks.onLayout();
@@ -372,7 +416,7 @@ window.MML = window.MML || {};
           S.sfx("click"); if (hooks.onLayout) hooks.onLayout();
           return;
         }
-        if (k === "escape") { e.preventDefault(); e.stopPropagation(); deco = null; say("Your camp looks lovely!", 2.5); return; }
+        if (k === "escape") { e.preventDefault(); e.stopPropagation(); deco = null; say("🌼 Lovely!", 2.5); return; }
         return;
       }
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
@@ -401,8 +445,15 @@ window.MML = window.MML || {};
       stopDecorating() { deco = null; },
       say,
       setData(d) { data = d; },
+      me: () => ({ x: Math.round(P.x), y: Math.round(P.y), f: ["down", "dr", "right", "ur", "up", "ul", "left", "dl"].indexOf(P.face), m: P.moving ? 1 : 0 }),
+      setOthers(list) {
+        const seen = new Set();
+        for (const s of list || []) { seen.add(s.id); let o = others.get(s.id); if (!o) { o = { id: s.id, x: s.x, y: s.y }; others.set(s.id, o); } Object.assign(o, { tx: s.x, ty: s.y, face: ["down", "dr", "right", "ur", "up", "ul", "left", "dl"][s.f] || "down", moving: !!s.m, name: s.name, look: s.look, colors: s.colors }); }
+        for (const id of [...others.keys()]) if (!seen.has(id)) others.delete(id);
+      },
+      setSquad(text) { squad = text || ""; },
       stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener("keydown", onKeyDown, true); removeEventListener("keyup", onKeyUp); removeEventListener("blur", onBlur); removeEventListener("resize", resize); },
-      debug: () => ({ x: Math.round(P.x), y: Math.round(P.y), prompt: prompt && prompt.id, stations: stationsNow().map((s) => s.id), deco: deco && { cx: deco.cx, cy: deco.cy, item: decoItem() }, layout: data.camp.layout.length }),
+      debug: () => ({ x: Math.round(P.x), y: Math.round(P.y), prompt: prompt && prompt.id, stations: stationsNow().map((s) => s.id), deco: deco && { cx: deco.cx, cy: deco.cy, item: decoItem() }, layout: data.camp.layout.length, pets: pets.map((p) => p.id), others: others.size }),
       _test: { teleport(x, y) { P.x = x; P.y = y; cam.x = P.x - vw / 2; cam.y = P.y - 30 - vh / 2; }, station: (id) => STATIONS.find((s) => s.id === id) },
     };
   }

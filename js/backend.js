@@ -179,7 +179,7 @@ window.MML = window.MML || {};
         const { dbm, rt: db } = await rt();
         const ref = dbm.ref(db, "lock"), cur = (await dbm.get(ref)).val();
         const keys = (o) => Object.keys(o || {}).sort().join(",");
-        if (cur && cur.open === want.open && cur.mapOnly === want.mapOnly && cur.versusOpen === want.versusOpen && keys(cur.out) === keys(want.out)) return false;
+        if (cur && cur.open === want.open && cur.mapOnly === want.mapOnly && cur.versusOpen === want.versusOpen && cur.storyOpen === want.storyOpen && keys(cur.out) === keys(want.out)) return false;
         await dbm.set(ref, Object.assign({}, want, { changedAt: dbm.serverTimestamp() }));
         return true;
       },

@@ -170,3 +170,87 @@ kbd { display: inline-block; min-width: 1.6em; padding: 2px 7px; margin-right: 3
 .st-part.locked { background: #f6f4f0; border-color: var(--st-line); opacity: 0.75; }
 #trophyList { display: grid; gap: 10px; }
 @media (max-width: 700px) { .st-ward { grid-template-columns: 1fr; } .st-plots, .st-parts, .st-planets { grid-template-columns: 1fr; } }
+
+/* ---------- Dec 2026: pictures instead of words (teacher: "less words and more images"), planets, friends, teams ---------- */
+.st-tag { font-size: 1.3rem; font-weight: 600; }
+.st-btn.st-big { font-size: 1.5rem; padding: 14px 22px; }
+.st-ico { vertical-align: middle; image-rendering: auto; }
+.st-ico.silhouette { filter: brightness(0) opacity(0.22); }
+.st-partrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.st-partrow .st-partslot { padding: 4px; border-radius: 12px; display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.5rem; }
+.st-partrow .st-partslot:not(.has) img { filter: grayscale(1) opacity(0.35); }
+.st-card h2 { display: flex; align-items: center; gap: 12px; font-size: 2rem; }
+.st-bits { font-size: 1.3rem; color: var(--st-soft); }
+.st-looks { gap: 4px; }
+.st-looks button { padding: 4px 10px; }
+.st-looks button canvas { width: 48px; height: 64px; display: block; }
+.st-slotico { font-size: 1.5rem; min-width: 0; }
+.st-dyerow { grid-template-columns: 40px 1fr; align-items: center; }
+.st-shipcard { width: min(820px, 96vw); }
+.st-planets { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.st-planets .st-planet:first-child { grid-column: auto; }
+.st-planet { justify-content: flex-start; padding: 10px 12px; }
+.st-planet-pic { flex: none; }
+.st-planet-info { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.st-planet-info strong { font-size: 1rem; }
+.st-planet-icons { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--st-soft); }
+.st-planet-icons .dim { filter: grayscale(1); opacity: 0.35; }
+.st-planet.locked .st-planet-pic img { filter: grayscale(0.8) opacity(0.6); }
+.st-planet.st-home { grid-column: 1 / -1; background: linear-gradient(90deg, #fff6d6, #eaf7e4); border-color: #ffd36b; }
+.st-planet-acts .st-btn { font-size: 1.15rem; padding: 8px 14px; }
+.st-diffrow { margin-top: 12px; justify-content: center; }
+.st-diffrow .st-seg button { font-size: 1.05rem; padding: 8px 18px; }
+.st-plot { justify-items: center; text-align: center; }
+.st-plotpic { font-size: 2.6rem; line-height: 64px; height: 64px; }
+.st-plot .st-bar { width: 100%; }
+.st-seedbtn { font-size: 0.9rem; padding: 7px 12px; }
+.st-dot { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--sw); border: 2px solid rgba(90, 75, 73, 0.4); vertical-align: middle; }
+.st-dot.sm { width: 16px; height: 16px; }
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.st-tile { font: inherit; display: grid; justify-items: center; gap: 4px; padding: 12px 8px; border-radius: 18px; background: #fff; border: 2px solid var(--st-line); color: var(--st-ink); position: relative; text-align: center; }
+button.st-tile { cursor: pointer; }
+button.st-tile:hover { background: #fbfff7; }
+.st-tile.on { border-color: var(--st-teal); box-shadow: 0 0 0 3px rgba(47, 196, 180, 0.35); background: #f2fdfb; }
+.st-tile.locked { background: #f6f4f0; color: var(--st-soft); }
+.st-tile.locked .st-tile-pic img:not(.silhouette) { filter: grayscale(1) opacity(0.3); }
+.st-tile-pic { height: 66px; display: grid; place-items: center; font-size: 2.2rem; }
+.st-tile-sub { font-size: 0.78rem; color: var(--st-soft); line-height: 1.2; }
+.st-tile-tag { position: absolute; top: 6px; right: 8px; color: var(--st-teal); font-weight: 700; }
+.st-tile:focus-visible { outline: 3px solid var(--st-teal); outline-offset: 2px; }
+.st-emoji { font-size: 2.6rem; }
+.st-code { font-family: Fredoka, sans-serif; letter-spacing: 0.18em; color: var(--st-mint-deep); }
+.st-teamchoice { display: grid; gap: 14px; justify-items: start; }
+.st-join { display: flex; gap: 8px; align-items: center; }
+.st-join input { font: 700 1.5rem Fredoka, sans-serif; letter-spacing: 0.25em; width: 9ch; padding: 8px 12px; border-radius: 16px; border: 2px solid var(--st-line); text-transform: uppercase; text-align: center; background: #fff; color: var(--st-ink); }
+.st-join input:focus-visible { outline: 3px solid var(--st-teal); }
+.st-squad { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.st-btn.st-mini { padding: 7px 14px; font-size: 1rem; }
+.st-squadname { font-size: 1.2rem; font-weight: 600; }
+.st-members { grid-template-columns: repeat(4, 1fr); }
+.st-member.empty { opacity: 0.45; border-style: dashed; }
+.st-err { color: #c0506e; min-height: 1.2em; margin-top: 8px; }
+.st-keymap { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; }
+.st-krow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--st-line); }
+.st-kkeys { display: flex; gap: 2px; min-width: 86px; }
+.st-kico { font-size: 1.4rem; width: 30px; text-align: center; }
+.st-klabel { color: var(--st-soft); font-weight: 600; }
+.st-loot-card { grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.st-loot-ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 2px var(--rc); }
+.st-loot-body { display: grid; }
+.st-loot-pow .up { color: #3f9a55; } .st-loot-pow .down { color: #c0506e; }
+.st-loot-hint { font-size: 1rem; }
+.st-g-pic { float: right; }
+.st-gitem { position: relative; }
+.st-gitem .st-g-pic { position: absolute; top: 8px; right: 10px; }
+.st-part-pic { width: 64px; height: 64px; }
+.st-rewards { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.st-rewards .st-chip, .st-loot-list .st-chip { display: inline-flex; align-items: center; gap: 6px; }
+.st-rewards .st-chip { --rc: #ffd36b; --rt: var(--st-ink); font-size: 1rem; }
+.st-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.st-stat { display: grid; justify-items: center; min-width: 70px; padding: 8px 10px; border-radius: 16px; background: #fff; border: 2px solid var(--st-line); }
+.st-stat span { font-size: 1.5rem; }
+.st-stat b { font-size: 1.05rem; }
+.st-icons { font-size: 1.8rem; text-align: center; }
+.m-icon img { display: block; }
+.m-ghost kbd, .m-keys kbd { font-size: 0.78rem; }
+@media (max-width: 640px) { .st-members { grid-template-columns: repeat(2, 1fr); } }
