@@ -67,7 +67,8 @@ window.MML = window.MML || {};
     let raf = 0, last = 0, time = 0, paused = false, stopped = false;
     let scale = 1, vw = 960, vh = VIEW_H, dpr = 1, ground = null, groundScale = 0;
     const cam = { x: 0, y: 0 };
-    const P = { x: 862, y: 720, fx: 0, fy: -1, face: "up", moving: false, walk: 0 }; // beside the campfire, a straight walk up to the ship
+    const START = { x: 862, y: 720 }; // beside the campfire, a straight walk up to the ship
+    const P = { x: START.x, y: START.y, fx: 0, fy: -1, face: "up", moving: false, walk: 0 };
     let prompt = null, banner = null;
     // decorating
     let deco = null; // { cx, cy, sel } while decorating
@@ -103,7 +104,8 @@ window.MML = window.MML || {};
         const x = (cx + i + 0.5) * CELL, y = (cy + j + 0.5) * CELL;
         if (depth(x, y) < 40) return false;
         for (const s of stationsNow()) if (Math.hypot(x - s.x, y - s.y) < s.r + 34) return false;
-        if (Math.hypot(x - P.x, y - P.y) < 26 && !deco) return false;
+        if (Math.hypot(x - P.x, y - P.y) < 34) return false; // never on top of the explorer
+        if (Math.hypot(x - START.x, y - START.y) < 40) return false; // keep the arrival spot clear
       }
       for (const b of layoutBlocks()) if (b.it !== ignore && cx < b.cx + b.w && cx + w > b.cx && cy < b.cy + b.h && cy + h > b.cy) return false;
       return true;
@@ -117,6 +119,19 @@ window.MML = window.MML || {};
         if (x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r) return true;
       }
       return false;
+    }
+    // If the explorer is ever inside something (e.g. a decoration placed on the arrival spot in an older version),
+    // step out to the nearest open spot instead of being stuck.
+    function unstick() {
+      if (!solidAt(P.x, P.y, PR)) return false;
+      for (let r = 16; r <= 480; r += 16) {
+        const n = Math.max(8, Math.round(r / 6));
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r;
+          if (!solidAt(x, y, PR + 2)) { P.x = x; P.y = y; return true; }
+        }
+      }
+      P.x = START.x; P.y = START.y + 60; return true;
     }
     function move(dx, dy) {
       const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
@@ -256,6 +271,7 @@ window.MML = window.MML || {};
           move(mx / l * 195 * dt, my / l * 195 * dt); P.moving = true; P.walk += dt * 195 / 46;
         } else P.moving = false;
       }
+      if (!deco && solidAt(P.x, P.y, PR)) unstick();
       prompt = nearStation();
       updatePets(dt);
       for (const o of others.values()) { if (o.tx != null) { const k = Math.min(1, dt * 9); o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; if (o.moving) o.walk = (o.walk || 0) + dt * 4.5; } }
@@ -437,7 +453,7 @@ window.MML = window.MML || {};
     cam.x = P.x - vw / 2; cam.y = P.y - 30 - vh / 2;
 
     return {
-      start() { last = performance.now(); raf = requestAnimationFrame(frame); },
+      start() { unstick(); last = performance.now(); raf = requestAnimationFrame(frame); },
       pause() { paused = true; keys.clear(); },
       resume() { paused = false; keys.clear(); last = performance.now(); },
       paused: () => paused,
